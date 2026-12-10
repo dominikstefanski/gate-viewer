@@ -20,12 +20,12 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 const CLASS_HELP: Record<CompareClass, string> = {
-  regressed: "passed the gate in the base run, fails it in the candidate",
-  fixed: "failed in the base run, passes in the candidate",
-  still_failing: "fails the gate in both runs",
-  added: "only in the candidate run",
-  removed: "only in the base run",
-  still_passing: "passes the gate in both runs",
+  regressed: "passed in base, fails in candidate",
+  fixed: "failed in base, passes in candidate",
+  still_failing: "fails in both",
+  added: "candidate only",
+  removed: "base only",
+  still_passing: "passes in both",
 };
 
 function Rate({ passes, trials }: { passes: number | null; trials: number | null }) {
@@ -58,7 +58,7 @@ function ScenarioRows({
             <th scope="col" className="num">
               Candidate
             </th>
-            <th scope="col">Where they part</th>
+            <th scope="col">First difference</th>
           </tr>
         </thead>
         <tbody>
@@ -185,13 +185,10 @@ export default async function ComparePage({ searchParams }: Props) {
       <>
         <div className="page-head">
           <h1>Compare two runs</h1>
-          <p className="muted small">
-            Pick a base (usually the last release) and a candidate. Scenarios are classified by each
-            run's own per-scenario gate.
-          </p>
+          <p className="muted small">Pick a base run and a candidate.</p>
         </div>
         {picker}
-        {runs.length < 2 && <p className="note">Comparing needs at least two stored runs.</p>}
+        {runs.length < 2 && <p className="note">Upload a second run to compare.</p>}
       </>
     );
   }

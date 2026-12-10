@@ -142,7 +142,7 @@ export function UploadForm() {
             </p>
             {state.warnings.length > 0 && (
               <>
-                <p className="muted">Fields this viewer does not know were ignored:</p>
+                <p className="muted">Ignored unknown fields:</p>
                 <ul className="reasons">
                   {state.warnings.map((w) => (
                     <li key={`${w.path}:${w.message}`}>

@@ -116,8 +116,8 @@ export default async function TrialPage({ params }: Props) {
           </div>
           {trial.status === "disputed" && (
             <p className="judge__dispute small">
-              The code assertions and the judge disagree on this trial. Under this run's policy it
-              counts as {trial.countsAsPass ? "a pass" : "a failure"}.
+              Code assertions and judge disagree. Counts as{" "}
+              {trial.countsAsPass ? "a pass" : "a failure"} under this run's policy.
             </p>
           )}
         </section>

@@ -306,10 +306,10 @@ export default async function CompareScenarioPage({ params, searchParams }: Prop
       </div>
 
       <section className="section" aria-labelledby="moves-h">
-        <h2 id="moves-h">Tool calls, step by step</h2>
+        <h2 id="moves-h">Tool calls</h2>
         <p className="muted small lede">
           {diff === null
-            ? "Both trials made the same tool calls with the same arguments; the difference is in the text or the results."
+            ? "Same tool calls and arguments in both trials. The difference is in the text or the tool results."
             : diff.kind === "name"
               ? `At call #${diff.index + 1} the base called ${base.toolCalls[diff.index]?.name} and the candidate called ${cand.toolCalls[diff.index]?.name}.`
               : diff.kind === "args"
@@ -325,9 +325,7 @@ export default async function CompareScenarioPage({ params, searchParams }: Prop
 
       <section className="section" aria-labelledby="transcripts-h">
         <h2 id="transcripts-h">Transcripts</h2>
-        <p className="muted small transcripts-note">
-          Set side by side one turn at a time, so turn N starts on the same line in both columns.
-        </p>
+        <p className="muted small transcripts-note">Aligned by turn.</p>
         <TranscriptPair base={base} cand={cand} divergentCall={diff?.index ?? null} />
       </section>
     </>

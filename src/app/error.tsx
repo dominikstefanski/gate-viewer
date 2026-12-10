@@ -19,7 +19,7 @@ export default function ErrorPage({
       <p className="muted">
         {dbDown
           ? "Start it with `pnpm db:up` (and `pnpm db:migrate` on first run), then retry."
-          : "The page failed to render. The server log has the details."}
+          : "The page failed to render. See the server log."}
       </p>
       {error.digest && <p className="id">digest {error.digest}</p>}
       <p>

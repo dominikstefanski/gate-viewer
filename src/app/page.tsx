@@ -18,8 +18,7 @@ export default async function RunsPage() {
       <div className="page-head">
         <h1>Runs</h1>
         <p className="muted small">
-          Newest first. Pass rates are pooled over every trial, with the Wilson interval at each
-          run's confidence; the dashed line is the suite gate.
+          Newest first. Pass rate over all trials with its Wilson interval. Dashed line: suite gate.
         </p>
       </div>
 
