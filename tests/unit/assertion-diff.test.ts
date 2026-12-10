@@ -159,8 +159,23 @@ describe("anchorAssertion", () => {
     expect(result.diff.map((r) => [r.expected, r.status])).toEqual([
       ["find_customer", "match"],
       ["check_availability", "missing"],
-      ["book_appointment", "missing"],
+      // It was called, after find_customer; the gap before it does not make it missing.
+      ["book_appointment", "match"],
     ]);
+  });
+
+  it("marks a call made before its expected position as out of order", () => {
+    const result = anchorAssertion(
+      {
+        kind: "tool_order",
+        passed: false,
+        expected: ["find_customer", "book_appointment", "find_customer"],
+        actual: ["find_customer", "book_appointment"],
+      },
+      calls,
+    );
+    expect(result.diff.map((r) => r.status)).toEqual(["match", "match", "mismatch"]);
+    expect(result.diff[2]?.actual).toBe("find_customer, call #1 (out of order)");
   });
 
   it("puts final_state failures at the end with a value diff", () => {

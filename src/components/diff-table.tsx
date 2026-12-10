@@ -16,27 +16,29 @@ const STATUS_WORD: Record<DiffRow["status"], string> = {
 export function DiffTable({ rows }: { rows: DiffRow[] }) {
   if (rows.length === 0) return null;
   return (
-    <table className="diff">
-      <thead>
-        <tr>
-          <th scope="col">path</th>
-          <th scope="col">expected</th>
-          <th scope="col">actual</th>
-          <th scope="col">
-            <span className="visually-hidden">result</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.path} className={`is-${r.status}`}>
-            <td>{r.path}</td>
-            <td>{r.matcher ? `<${r.matcher}>` : show(r.expected)}</td>
-            <td>{show(r.actual)}</td>
-            <td className="diff__status">{STATUS_WORD[r.status]}</td>
+    <div className="diff-wrap">
+      <table className="diff">
+        <thead>
+          <tr>
+            <th scope="col">path</th>
+            <th scope="col">expected</th>
+            <th scope="col">actual</th>
+            <th scope="col">
+              <span className="visually-hidden">result</span>
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.path} className={`is-${r.status}`}>
+              <td>{r.path}</td>
+              <td>{r.matcher ? `<${r.matcher}>` : show(r.expected)}</td>
+              <td>{show(r.actual)}</td>
+              <td className="diff__status">{STATUS_WORD[r.status]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

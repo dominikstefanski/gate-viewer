@@ -33,6 +33,9 @@ export type ComparedScenario = {
  * 2. For regressed rows only, two LATERAL subqueries pick the lowest-numbered passing
  *    trial in the base run and failing trial in the candidate. Each is an index seek on
  *    trials_pick_idx (run_id, scenario_id, counts_as_pass, trial_index) + LIMIT 1.
+ *    The `cls = 'regressed'` test sits inside the subquery, where the planner turns it
+ *    into a one-time filter; written in the ON clause it ran the index scan for every
+ *    scenario and discarded the result afterwards (seen in EXPLAIN ANALYZE).
  * 3. A third LATERAL FULL JOINs those two trials' tool calls on call_index and keeps the
  *    lowest index where the name, the jsonb args or the turn differ (ORDER BY + LIMIT 1, so the
  *    tool names at that index come along). FULL JOIN makes "one trial
@@ -74,14 +77,16 @@ export function compareSql(baseRunId: string, candRunId: string): SQL {
     FROM joined j
     LEFT JOIN LATERAL (
       SELECT t.id, t.trial_index FROM trials t
-      WHERE t.run_id = ${baseRunId} AND t.scenario_id = j.scenario_id AND t.counts_as_pass
+      WHERE j.cls = 'regressed'
+        AND t.run_id = ${baseRunId} AND t.scenario_id = j.scenario_id AND t.counts_as_pass
       ORDER BY t.trial_index LIMIT 1
-    ) bt ON j.cls = 'regressed'
+    ) bt ON true
     LEFT JOIN LATERAL (
       SELECT t.id, t.trial_index FROM trials t
-      WHERE t.run_id = ${candRunId} AND t.scenario_id = j.scenario_id AND NOT t.counts_as_pass
+      WHERE j.cls = 'regressed'
+        AND t.run_id = ${candRunId} AND t.scenario_id = j.scenario_id AND NOT t.counts_as_pass
       ORDER BY t.trial_index LIMIT 1
-    ) ct ON j.cls = 'regressed'
+    ) ct ON true
     LEFT JOIN LATERAL (
       SELECT call_index, x.name AS base_name, y.name AS cand_name,
         x.turn AS base_turn, y.turn AS cand_turn

@@ -123,32 +123,44 @@ function anchorToolNotCalled(
 
 function anchorToolOrder(expected: unknown, calls: readonly AnchorCall[]): AnchoredAssertion {
   const order = Array.isArray(expected) ? expected : [];
-  // Same greedy subsequence search agent-gate describes ("searched after call #k"): the
-  // assertion belongs after the last call that still fit the expected order.
+  // Same greedy subsequence search agent-gate describes ("searched after call #k"). The
+  // assertion is anchored after the last call that fit before the first gap. The diff row
+  // for each expected name says what really happened: in order, called but out of order
+  // (an earlier position), or never called. A gap does not make later calls "missing".
   let pos = 0;
-  let lastMatched: AnchorCall | undefined;
-  let stopped = false;
+  let anchorCall: AnchorCall | undefined;
+  let gapSeen = false;
   const diff: DiffRow[] = [];
   order.forEach((name, i) => {
-    const found = stopped ? -1 : calls.findIndex((c, j) => j >= pos && c.name === name);
     const path = `order[${i + 1}]`;
-    if (found === -1) {
-      stopped = true;
-      diff.push({ path, status: "missing", expected: name, actual: undefined });
+    const found = calls.findIndex((c, j) => j >= pos && c.name === name);
+    if (found !== -1) {
+      const call = calls[found] as AnchorCall;
+      if (!gapSeen) anchorCall = call;
+      pos = found + 1;
+      diff.push({
+        path,
+        status: "match",
+        expected: name,
+        actual: `${name}, call #${call.index + 1}`,
+      });
       return;
     }
-    const call = calls[found] as AnchorCall;
-    lastMatched = call;
-    pos = found + 1;
-    diff.push({
-      path,
-      status: "match",
-      expected: name,
-      actual: call.name,
-    });
+    gapSeen = true;
+    const anywhere = calls.find((c) => c.name === name);
+    diff.push(
+      anywhere
+        ? {
+            path,
+            status: "mismatch",
+            expected: name,
+            actual: `${name}, call #${anywhere.index + 1} (out of order)`,
+          }
+        : { path, status: "missing", expected: name, actual: undefined },
+    );
   });
   return {
-    anchor: lastMatched ? { at: "call", callIndex: lastMatched.index } : { at: "turn", turn: 1 },
+    anchor: anchorCall ? { at: "call", callIndex: anchorCall.index } : { at: "turn", turn: 1 },
     diff,
   };
 }
