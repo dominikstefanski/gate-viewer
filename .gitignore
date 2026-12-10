@@ -11,3 +11,5 @@ next-env.d.ts
 # Design-tool working files (screenshots, direction notes); DESIGN.md is the record.
 .impeccable/
 bench/out/
+# Written by `next dev`; not part of this project.
+AGENTS.md
