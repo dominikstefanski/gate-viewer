@@ -647,6 +647,13 @@ select:focus-visible {
   gap: 2px;
   font-size: var(--text-xs);
   color: var(--graphite);
+  min-width: 0;
+  flex: 0 1 22rem;
+}
+
+.field select {
+  width: 100%;
+  text-overflow: ellipsis;
 }
 
 /* ---------- notes, empty and error states ---------- */
@@ -1248,9 +1255,13 @@ tr.is-removed .row-title {
     overflow-wrap: anywhere;
   }
 
-  .toolbar form {
+  .toolbar form[method="get"]:not([aria-label]) {
     flex-wrap: nowrap;
     width: 100%;
+  }
+
+  .field {
+    flex: 1 1 100%;
   }
 
   .rate {
