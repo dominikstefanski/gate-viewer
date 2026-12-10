@@ -1,0 +1,37 @@
+name: gate-viewer
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: gate
+      # Demo-only password for a local, loopback-bound database.
+      POSTGRES_PASSWORD: gate-demo-only
+      POSTGRES_DB: gate_viewer
+    ports:
+      # 55433 on loopback so it does not collide with a default local Postgres.
+      - "127.0.0.1:55433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gate -d gate_viewer"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Optional: run the built app image against the same database.
+  #   docker compose --profile app up --build
+  app:
+    profiles: ["app"]
+    build: .
+    environment:
+      DATABASE_URL: postgres://gate:gate-demo-only@db:5432/gate_viewer
+      GATE_VIEWER_MIGRATE_ON_START: "1"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
