@@ -8,7 +8,7 @@ playwright-report/
 next-env.d.ts
 .env
 .env.local
-# Design-tool working files (screenshots, direction notes); DESIGN.md is the record.
+# Design-tool working files.
 .impeccable/
 bench/out/
 # Written by `next dev`; not part of this project.
