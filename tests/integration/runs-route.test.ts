@@ -70,7 +70,7 @@ describe("POST /api/runs", () => {
     expect(res.status).toBe(422);
     const body = await res.json();
     expect(body.error).toBe("constraint_violation");
-    expect(body.message).toContain("tool_calls_pkey");
+    expect(body.message).toContain("tool_calls_trial_id_call_index_pk");
     expect(await runCount()).toBe(0);
   });
 });
