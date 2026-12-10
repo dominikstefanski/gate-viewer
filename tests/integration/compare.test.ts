@@ -30,12 +30,12 @@ async function seedAll() {
   }
 }
 
-const PAIRS: [FixtureName, FixtureName][] = [
-  ["bike-shop-v1", "bike-shop-v2"],
-  ["bike-shop-v1", "bike-shop-v3"],
-  ["bike-shop-v2", "bike-shop-v3"],
-  ["bike-shop-v3", "bike-shop-v1"],
-];
+// Every ordered pair of fixtures, including each run compared with itself (nothing can
+// regress there, and the added/removed paths of the FULL JOIN must stay empty).
+const NAMES = Object.keys(RUN_IDS) as FixtureName[];
+const PAIRS: [FixtureName, FixtureName][] = NAMES.flatMap((base) =>
+  NAMES.map((cand): [FixtureName, FixtureName] => [base, cand]),
+);
 
 describe("compareRuns (SQL)", () => {
   it.each(PAIRS)("classifies %s -> %s exactly like the TypeScript spec", async (base, cand) => {

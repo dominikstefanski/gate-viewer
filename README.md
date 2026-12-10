@@ -191,8 +191,8 @@ The turn is part of a call's identity on purpose. Comparing v1 with v3 first rep
 without waiting for the customer to say yes. Same call, wrong moment.
 
 `classifyScenario()` and `firstDifference()` in TypeScript are the specification. The
-integration tests run the SQL on every fixture pair and require identical answers, and the
-e2e test derives the expected regressions from the fixture files with the TypeScript
+integration tests run the SQL on all nine ordered pairs of the three fixtures (each run
+against itself too) and require identical answers, and the e2e test derives the expected regressions from the fixture files with the TypeScript
 version, independent of the database.
 
 ## Measured
@@ -226,8 +226,8 @@ plan: [`docs/explain-compare-synthetic.txt`](docs/explain-compare-synthetic.txt)
 
 ```bash
 pnpm lint && pnpm typecheck
-pnpm test               # 70 unit tests: schema, Wilson, classification, first difference, diffs
-pnpm test:integration   # 26 tests against real Postgres (creates gate_viewer_test)
+pnpm test               # 74 unit tests: schema, Wilson, classification, first difference, diffs
+pnpm test:integration   # 39 tests against real Postgres (creates gate_viewer_test)
 pnpm test:e2e           # Playwright: production build, seeds 3 runs via the API, checks compare
 docker build -t gate-viewer .
 ```
