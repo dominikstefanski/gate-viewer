@@ -81,8 +81,10 @@ export function Transcript({
       currentTurn = e.turn;
       rows.push(
         <div className="turn-head" key={`turn-${e.turn}`}>
-          <span className="turn-head__num">{e.turn}.</span>
-          <span className="turn-head__label">Turn {e.turn}</span>
+          <span className="turn-head__num">
+            <span className="visually-hidden">Turn </span>
+            {e.turn}.
+          </span>
         </div>,
       );
     }

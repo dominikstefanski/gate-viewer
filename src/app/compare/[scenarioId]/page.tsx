@@ -84,10 +84,9 @@ function MoveList({
           const after = diff !== null && row.index > diff.index;
           return (
             <tr key={row.index} className={isDiv ? "is-divergent" : after ? "is-after" : undefined}>
+              <td>#{row.index}</td>
               <td>
-                {isDiv && <span className="divergence-label">First difference</span>}#{row.index}
-              </td>
-              <td>
+                {isDiv && <span className="divergence-label">First difference</span>}
                 <CallCell call={row.base} changed={isDiv ? changed : new Set()} />
               </td>
               <td>

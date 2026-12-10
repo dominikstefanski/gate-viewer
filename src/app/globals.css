@@ -486,7 +486,7 @@ table.data tbody tr:hover {
 /* ---------- interval strip ---------- */
 
 .rate {
-  display: grid;
+  display: inline-grid;
   grid-template-columns: auto 8rem;
   align-items: center;
   gap: var(--space-3);
@@ -822,14 +822,6 @@ details.json > pre {
   line-height: 1.3;
 }
 
-.turn-head__label {
-  font-size: var(--text-xs);
-  color: var(--graphite);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  align-self: center;
-}
-
 .ev {
   grid-column: 1 / -1;
   display: grid;
@@ -887,13 +879,12 @@ details.json > pre {
 
 .ev--cited {
   background: var(--paper-2);
-  box-shadow: 0 0 0 var(--space-2) var(--paper-2);
-  border-radius: 1px;
+  border-radius: var(--radius);
 }
 
 .ev:target {
   background: var(--action-tint);
-  box-shadow: 0 0 0 var(--space-2) var(--action-tint);
+  border-radius: var(--radius);
 }
 
 /* A tool call is a side line under the move that made it. */
@@ -904,6 +895,11 @@ details.json > pre {
   display: grid;
   gap: var(--space-1);
   font-size: var(--text-sm);
+  min-width: 0;
+}
+
+.call > * {
+  min-width: 0;
 }
 
 .call__head {
@@ -943,7 +939,8 @@ details.json > pre {
 
 .call--divergent {
   background: var(--disputed-tint);
-  box-shadow: 0 0 0 var(--space-1) var(--disputed-tint);
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
 }
 
 /* Annotations in the margin: what the graders said about this move. */
@@ -1106,7 +1103,7 @@ tr.is-removed .row-title {
 }
 
 .moves col.moves__idx {
-  width: 3rem;
+  width: 3.5rem;
 }
 
 .moves th,
