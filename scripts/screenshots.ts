@@ -16,7 +16,7 @@ mkdirSync(outDir, { recursive: true });
 const V1 = "d8651e56f3ac";
 const V2 = "d3657d88b22f";
 
-const pages = [
+const allPages = [
   { name: "runs", path: "/" },
   { name: "run-detail", path: `/runs/${V2}` },
   { name: "trial", path: `/runs/${V2}/scenarios/book-brake-happy/trials/0` },
@@ -24,6 +24,10 @@ const pages = [
   { name: "compare-scenario", path: `/compare/book-brake-happy?base=${V1}&cand=${V2}` },
   { name: "upload", path: "/upload" },
 ];
+
+// The README uses three: the comparison, the side-by-side, and one trial.
+const readme = new Set(["compare", "compare-scenario", "trial"]);
+const pages = all ? allPages : allPages.filter((p) => readme.has(p.name));
 
 const browser = await chromium.launch();
 const variants = all

@@ -61,6 +61,18 @@ function CallCell({
   );
 }
 
+/**
+ * Tool-call args come back from a jsonb column, which reorders keys; the transcript is
+ * stored as json and keeps the agent's order, so display args are taken from there.
+ */
+function withTranscriptArgs(d: TrialDetail): Call[] {
+  const byId = new Map<string, Record<string, unknown>>();
+  for (const e of d.trial.transcript) {
+    if (e.type === "assistant") for (const tc of e.tool_calls) byId.set(tc.id, tc.args);
+  }
+  return d.toolCalls.map((c) => ({ ...c, args: byId.get(c.callId) ?? c.args }));
+}
+
 function MoveList({
   base,
   cand,
@@ -248,7 +260,7 @@ export default async function CompareScenarioPage({ params, searchParams }: Prop
                     ? `The candidate stopped after ${diff.index} calls; the base went on to call ${base.toolCalls[diff.index]?.name}.`
                     : `The base stopped after ${diff.index} calls; the candidate went on to call ${cand.toolCalls[diff.index]?.name}.`}
         </p>
-        <MoveList base={base.toolCalls} cand={cand.toolCalls} diff={diff} />
+        <MoveList base={withTranscriptArgs(base)} cand={withTranscriptArgs(cand)} diff={diff} />
       </section>
 
       <section className="section" aria-labelledby="transcripts-h">

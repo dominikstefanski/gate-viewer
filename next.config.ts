@@ -1,11 +1,10 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
-  // Standalone output keeps the Docker image to the traced server files.
-  output: "standalone",
-  // Run files are posted as raw JSON bodies; the ingest route enforces its own size cap.
+  // The Docker build sets this: standalone output keeps the image to the traced server
+  // files. Locally `next start` is used, which does not support standalone output.
+  output: process.env.NEXT_OUTPUT_STANDALONE === "1" ? "standalone" : undefined,
   poweredByHeader: false,
-  typedRoutes: false,
 };
 
 export default config;
