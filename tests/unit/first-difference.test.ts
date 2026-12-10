@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { alignByIndex, changedPaths, firstDifference } from "@/lib/transcript/first-difference";
 import { jsonEqual } from "@/lib/transcript/json-equal";
 
-const call = (name: string, args: Record<string, unknown> = {}) => ({ name, args });
+const call = (name: string, args: Record<string, unknown> = {}, turn = 1) => ({ name, args, turn });
 
 describe("firstDifference", () => {
   it("returns null for identical sequences, including key order differences", () => {
@@ -32,6 +32,17 @@ describe("firstDifference", () => {
     expect(firstDifference(a, a.slice(0, 1))).toEqual({ index: 1, kind: "only_in_base" });
     expect(firstDifference(a.slice(0, 1), a)).toEqual({ index: 1, kind: "only_in_candidate" });
     expect(firstDifference([], a)).toEqual({ index: 0, kind: "only_in_candidate" });
+  });
+
+  it("finds the same call made in an earlier turn (the v3 missing-confirmation regression)", () => {
+    const base = [call("find_customer"), call("book_appointment", { slot: "x" }, 3)];
+    const cand = [call("find_customer"), call("book_appointment", { slot: "x" }, 2)];
+    expect(firstDifference(base, cand)).toEqual({
+      index: 1,
+      kind: "turn",
+      baseTurn: 3,
+      candidateTurn: 2,
+    });
   });
 
   it("treats true and 1 as different, like jsonb", () => {

@@ -77,17 +77,8 @@ export function Transcript({
   const rows: ReactNode[] = [];
   let currentTurn = 0;
   for (const e of events) {
-    if (e.turn !== currentTurn) {
-      currentTurn = e.turn;
-      rows.push(
-        <div className="turn-head" key={`turn-${e.turn}`}>
-          <span className="turn-head__num">
-            <span className="visually-hidden">Turn </span>
-            {e.turn}.
-          </span>
-        </div>,
-      );
-    }
+    const turnStart = e.turn !== currentTurn;
+    currentTurn = e.turn;
 
     const margin: ReactNode[] = [];
     let body: ReactNode;
@@ -175,9 +166,15 @@ export function Transcript({
       <div
         key={e.index}
         id={`${idPrefix}-${e.index}`}
-        className={`ev ev--${e.type}${cited ? " ev--cited" : ""}${flagged ? " ev--flagged" : ""}`}
+        className={`ev ev--${e.type}${turnStart ? " ev--turn-start" : ""}${cited ? " ev--cited" : ""}${flagged ? " ev--flagged" : ""}`}
       >
         <span className="ev__idx">
+          {turnStart && (
+            <span className="turn-num">
+              <span className="visually-hidden">Turn </span>
+              {e.turn}.
+            </span>
+          )}
           <a href={`#${idPrefix}-${e.index}`} aria-label={`Event ${e.index}`}>
             {e.index}
           </a>

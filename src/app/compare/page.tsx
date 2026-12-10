@@ -82,7 +82,11 @@ function ScenarioRows({
                         ? r.candTrial === null
                           ? "no failing trial; compare runs"
                           : "same tool calls; side by side"
-                        : `call #${r.firstDiffCall}: ${r.diffBaseName ?? "nothing"} → ${r.diffCandName ?? "nothing"}`}
+                        : r.diffBaseName === r.diffCandName
+                          ? r.diffBaseTurn !== r.diffCandTurn
+                            ? `call #${r.firstDiffCall}: ${r.diffCandName} in turn ${r.diffCandTurn}, base waited until turn ${r.diffBaseTurn}`
+                            : `call #${r.firstDiffCall}: ${r.diffCandName} with different arguments`
+                          : `call #${r.firstDiffCall}: ${r.diffBaseName ?? "nothing"} → ${r.diffCandName ?? "nothing"}`}
                     </Link>
                   ) : r.cls === "fixed" || r.cls === "still_failing" ? (
                     <Link href={compareScenarioHref(base, cand, r.scenarioId)}>side by side</Link>

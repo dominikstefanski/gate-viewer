@@ -157,7 +157,7 @@ export default async function RunPage({ params, searchParams }: Props) {
           </p>
         ) : (
           <div className="table-wrap">
-            <table className="data">
+            <table className="data scenarios-table">
               <caption className="visually-hidden">
                 Scenarios, sorted by {state.sort} {state.dir === "asc" ? "ascending" : "descending"}
               </caption>
@@ -165,13 +165,7 @@ export default async function RunPage({ params, searchParams }: Props) {
                 <tr>
                   <SortHeader label="Scenario" sort="id" state={state} base={base} />
                   <th scope="col">Trials</th>
-                  <SortHeader
-                    label="Passed [interval]"
-                    sort="low"
-                    state={state}
-                    base={base}
-                    className="num"
-                  />
+                  <SortHeader label="Passed" sort="low" state={state} base={base} className="num" />
                   <SortHeader label="Gate" sort="failures" state={state} base={base} />
                   <SortHeader
                     label="Code ≠ judge"

@@ -35,11 +35,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 type Call = TrialDetail["toolCalls"][number];
 
 /** Top-level argument keys, with the ones that differ from the other side marked. */
-function CallCell({ call, changed }: { call: Call | undefined; changed: Set<string> }) {
+function CallCell({
+  call,
+  changed,
+  turnChanged = false,
+}: {
+  call: Call | undefined;
+  changed: Set<string>;
+  turnChanged?: boolean;
+}) {
   if (!call) return <span className="absent">no call</span>;
   return (
     <>
-      <span className="call__name">{call.name}</span>
+      <span className="call__name">{call.name}</span>{" "}
+      <span className={`muted small${turnChanged ? " changed" : ""}`}>turn {call.turn}</span>
       <div className="args">
         {Object.entries(call.args).map(([k, v]) => (
           <div key={k} className={changed.has(k) ? "changed" : undefined}>
@@ -87,10 +96,18 @@ function MoveList({
               <td>#{row.index}</td>
               <td>
                 {isDiv && <span className="divergence-label">First difference</span>}
-                <CallCell call={row.base} changed={isDiv ? changed : new Set()} />
+                <CallCell
+                  call={row.base}
+                  changed={isDiv ? changed : new Set()}
+                  turnChanged={isDiv && diff?.kind === "turn"}
+                />
               </td>
               <td>
-                <CallCell call={row.candidate} changed={isDiv ? changed : new Set()} />
+                <CallCell
+                  call={row.candidate}
+                  changed={isDiv ? changed : new Set()}
+                  turnChanged={isDiv && diff?.kind === "turn"}
+                />
               </td>
             </tr>
           );
@@ -225,9 +242,11 @@ export default async function CompareScenarioPage({ params, searchParams }: Prop
               ? `At call #${diff.index} the base called ${base.toolCalls[diff.index]?.name} and the candidate called ${cand.toolCalls[diff.index]?.name}.`
               : diff.kind === "args"
                 ? `At call #${diff.index} both called ${base.toolCalls[diff.index]?.name}, with different ${diff.paths.join(", ")}.`
-                : diff.kind === "only_in_base"
-                  ? `The candidate stopped after ${diff.index} calls; the base went on to call ${base.toolCalls[diff.index]?.name}.`
-                  : `The base stopped after ${diff.index} calls; the candidate went on to call ${cand.toolCalls[diff.index]?.name}.`}
+                : diff.kind === "turn"
+                  ? `Call #${diff.index} is the same ${base.toolCalls[diff.index]?.name} call, but the base made it in turn ${diff.baseTurn} and the candidate in turn ${diff.candidateTurn}.`
+                  : diff.kind === "only_in_base"
+                    ? `The candidate stopped after ${diff.index} calls; the base went on to call ${base.toolCalls[diff.index]?.name}.`
+                    : `The base stopped after ${diff.index} calls; the candidate went on to call ${cand.toolCalls[diff.index]?.name}.`}
         </p>
         <MoveList base={base.toolCalls} cand={cand.toolCalls} diff={diff} />
       </section>

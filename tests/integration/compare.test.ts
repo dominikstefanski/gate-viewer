@@ -60,6 +60,19 @@ describe("compareRuns (SQL)", () => {
     expect(brake).toMatchObject({ basePasses: 5, candPasses: 0, firstDiffCall: 1 });
   });
 
+  it("reports v3's early booking as a turn difference at the booking call", async () => {
+    await seedAll();
+    const rows = await compareRuns(db, RUN_IDS["bike-shop-v1"], RUN_IDS["bike-shop-v3"]);
+    expect(rows.find((r) => r.scenarioId === "book-brake-happy")).toMatchObject({
+      cls: "regressed",
+      firstDiffCall: 2,
+      diffBaseName: "book_appointment",
+      diffCandName: "book_appointment",
+      diffBaseTurn: 3,
+      diffCandTurn: 2,
+    });
+  });
+
   it.each(PAIRS)(
     "first differing call in SQL matches firstDifference() for %s -> %s",
     async (base, cand) => {

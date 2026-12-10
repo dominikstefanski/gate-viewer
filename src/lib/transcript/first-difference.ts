@@ -1,19 +1,23 @@
 import { jsonEqual } from "./json-equal";
 
-export type CallLike = { name: string; args: Record<string, unknown> };
+export type CallLike = { name: string; args: Record<string, unknown>; turn: number };
 
 export type FirstDifference =
   | { index: number; kind: "name" }
   | { index: number; kind: "args"; paths: string[] }
+  | { index: number; kind: "turn"; baseTurn: number; candidateTurn: number }
   | { index: number; kind: "only_in_base" }
   | { index: number; kind: "only_in_candidate" };
 
 /**
  * The first position where two trials' tool-call sequences part ways.
  *
- * Calls are compared by name and arguments only. Results are deliberately ignored: they
- * come from the toolset, and a different result at an identical call is a consequence of
- * earlier state, not a decision the agent made. Returns null when the sequences are equal.
+ * Calls are compared by name, arguments and the user turn they were made in. The turn
+ * matters: an agent that books in turn 2 instead of waiting for the confirmation in
+ * turn 3 makes the same call at the wrong moment (agent-gate's v3 regression). Results
+ * are deliberately ignored: they come from the toolset, and a different result at an
+ * identical call is a consequence of earlier state, not a decision the agent made.
+ * Returns null when the sequences are equal.
  */
 export function firstDifference(
   base: readonly CallLike[],
@@ -26,6 +30,8 @@ export function firstDifference(
     if (b.name !== c.name) return { index: i, kind: "name" };
     if (!jsonEqual(b.args, c.args))
       return { index: i, kind: "args", paths: changedPaths(b.args, c.args) };
+    if (b.turn !== c.turn)
+      return { index: i, kind: "turn", baseTurn: b.turn, candidateTurn: c.turn };
   }
   if (base.length > shared) return { index: shared, kind: "only_in_base" };
   if (candidate.length > shared) return { index: shared, kind: "only_in_candidate" };
