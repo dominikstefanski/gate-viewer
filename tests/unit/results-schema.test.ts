@@ -75,6 +75,37 @@ describe("validateResults rejects bad input with a path and a reason", () => {
     expect(errors.some((e) => e.message.startsWith("duplicate trial"))).toBe(true);
   });
 
+  it("rejects duplicate scenario ids", () => {
+    const doc = loadFixture();
+    doc.scenarios[1].id = doc.scenarios[0].id;
+    expect(errorsOf(validateResults(doc))).toContainEqual({
+      path: "scenarios[1].id",
+      message: `duplicate scenario id "${doc.scenarios[0].id}"`,
+    });
+  });
+
+  it("rejects duplicate tool call indexes within a trial, naming the call", () => {
+    const doc = loadFixture();
+    const i = doc.trials.findIndex((t: { tool_calls: unknown[] }) => t.tool_calls.length >= 3);
+    const t = doc.trials[i];
+    t.tool_calls[2].index = t.tool_calls[1].index;
+    expect(errorsOf(validateResults(doc))).toContainEqual({
+      path: `trials[${i}].tool_calls[2].index`,
+      message: `duplicate tool call index ${t.tool_calls[1].index} in trial ${t.trial} of scenario "${t.scenario_id}"`,
+    });
+  });
+
+  it("allows the same tool call index in different trials", () => {
+    expect(validateResults(loadFixture()).ok).toBe(true);
+  });
+
+  it("rejects a trial whose scenario already has that trial index, even when one is later", () => {
+    const doc = loadFixture();
+    doc.trials[4].trial = doc.trials[0].trial;
+    doc.trials[4].scenario_id = doc.trials[0].scenario_id;
+    expect(errorsOf(validateResults(doc)).map((e) => e.path)).toContain("trials[4].trial");
+  });
+
   it("rejects a scenario summary that does not match its trials", () => {
     const doc = loadFixture("bike-shop-v1");
     doc.scenarios[0].summary.passes = 2;

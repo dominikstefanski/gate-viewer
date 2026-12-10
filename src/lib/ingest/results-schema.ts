@@ -9,11 +9,15 @@ import {
 /**
  * zod mirror of agent-gate's schema/results.schema.json (version 1.x).
  *
- * The JSON Schema closes every object (additionalProperties: false), but agent-gate's
- * versioning note promises that additive optional fields keep the major version. A viewer
- * that rejected unknown keys would break on the first 1.1 file, so the schema is built
- * twice: strict, to report unknown keys as warnings, and lenient (unknown keys stripped),
- * which is what actually gets stored. See validateResults().
+ * agent-gate's published schema no longer closes its objects: no object sets
+ * additionalProperties, and its versioning note says additive optional fields keep the major
+ * version, so a consumer must ignore fields it does not know. Within 1.x it already writes
+ * fields this mirror does not model, such as trials[].counts_as_pass and
+ * assertions[].call_index (both absent in older files). A viewer that rejected unknown keys
+ * would break on such a file, so the schema is built twice: strict, to report unknown keys
+ * as warnings, and lenient (unknown keys stripped), which is what actually gets stored.
+ * See validateResults(). gate-viewer does not read counts_as_pass: it derives pass status
+ * itself from status, disagreement and on_disagreement (see countsAsPass).
  */
 
 const unit = z.number().min(0).max(1);
@@ -195,6 +199,18 @@ function build(strict: boolean) {
           message: `cited_turn ${cited} is outside the transcript (${t.transcript.length} events)`,
         });
       }
+      // tool_calls has primary key (trial_id, call_index) and the compare query joins on it.
+      const callIndexes = new Set<number>();
+      t.tool_calls.forEach((c, j) => {
+        if (callIndexes.has(c.index)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["trials", i, "tool_calls", j, "index"],
+            message: `duplicate tool call index ${c.index} in trial ${t.trial} of scenario "${t.scenario_id}"`,
+          });
+        }
+        callIndexes.add(c.index);
+      });
       const agg = perScenario.get(t.scenario_id) ?? { trials: 0, passes: 0 };
       agg.trials += 1;
       if (countsAsPass(t.status, t.disagreement, run.config.gate.on_disagreement)) agg.passes += 1;
