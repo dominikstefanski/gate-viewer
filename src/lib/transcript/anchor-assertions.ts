@@ -127,15 +127,29 @@ function anchorToolOrder(expected: unknown, calls: readonly AnchorCall[]): Ancho
   // assertion belongs after the last call that still fit the expected order.
   let pos = 0;
   let lastMatched: AnchorCall | undefined;
-  for (const name of order) {
-    const found = calls.findIndex((c, i) => i >= pos && c.name === name);
-    if (found === -1) break;
-    lastMatched = calls[found];
+  let stopped = false;
+  const diff: DiffRow[] = [];
+  order.forEach((name, i) => {
+    const found = stopped ? -1 : calls.findIndex((c, j) => j >= pos && c.name === name);
+    const path = `order[${i + 1}]`;
+    if (found === -1) {
+      stopped = true;
+      diff.push({ path, status: "missing", expected: name, actual: undefined });
+      return;
+    }
+    const call = calls[found] as AnchorCall;
+    lastMatched = call;
     pos = found + 1;
-  }
+    diff.push({
+      path,
+      status: "match",
+      expected: name,
+      actual: call.name,
+    });
+  });
   return {
     anchor: lastMatched ? { at: "call", callIndex: lastMatched.index } : { at: "turn", turn: 1 },
-    diff: [],
+    diff,
   };
 }
 

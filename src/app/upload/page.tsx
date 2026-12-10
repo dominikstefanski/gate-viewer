@@ -16,7 +16,7 @@ export default function UploadPage() {
       <UploadForm />
       <section className="section" aria-labelledby="ci-h">
         <h2 id="ci-h">From CI</h2>
-        <p className="small muted" style={{ marginBottom: "var(--space-2)" }}>
+        <p className="small muted lede">
           The page posts to the same endpoint. 201 means stored, 200 already stored, 409 run_id
           conflict, 422 schema errors (listed in the body), 400 not JSON.
         </p>

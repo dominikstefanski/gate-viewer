@@ -5,24 +5,24 @@
 
 :root {
   color-scheme: light;
-  --paper: oklch(98.9% 0.002 95);
-  --paper-2: oklch(96.4% 0.003 95);
-  --paper-3: oklch(93.5% 0.004 95);
-  --ink: oklch(21% 0.012 260);
-  --graphite: oklch(45% 0.012 260);
-  --faint: oklch(58% 0.01 260);
-  --rule: oklch(89% 0.004 260);
-  --rule-strong: oklch(78% 0.006 260);
+  --paper: oklch(97.6% 0.008 85);
+  --paper-2: oklch(95% 0.01 85);
+  --paper-3: oklch(91.5% 0.012 85);
+  --ink: oklch(21% 0.008 70);
+  --graphite: oklch(44% 0.01 70);
+  --faint: oklch(50% 0.01 70);
+  --rule: oklch(87% 0.01 80);
+  --rule-strong: oklch(74% 0.012 75);
 
-  --action: oklch(47% 0.15 256);
-  --action-tint: oklch(95.5% 0.025 256);
+  --action: oklch(46% 0.15 256);
+  --action-tint: oklch(93% 0.03 256);
 
-  --pass: oklch(48% 0.12 152);
-  --pass-tint: oklch(96.2% 0.03 152);
-  --fail: oklch(50% 0.18 27);
-  --fail-tint: oklch(96% 0.022 27);
-  --disputed: oklch(50% 0.11 70);
-  --disputed-tint: oklch(96% 0.04 85);
+  --pass: oklch(47% 0.12 152);
+  --pass-tint: oklch(94% 0.035 152);
+  --fail: oklch(49% 0.18 27);
+  --fail-tint: oklch(94% 0.03 27);
+  --disputed: oklch(49% 0.11 70);
+  --disputed-tint: oklch(94% 0.045 85);
 
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -52,43 +52,43 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --paper: oklch(17.5% 0.006 260);
-    --paper-2: oklch(21% 0.007 260);
-    --paper-3: oklch(25% 0.008 260);
-    --ink: oklch(92.5% 0.004 95);
-    --graphite: oklch(72% 0.008 260);
-    --faint: oklch(60% 0.008 260);
-    --rule: oklch(29% 0.007 260);
-    --rule-strong: oklch(40% 0.008 260);
+    --paper: oklch(18% 0.006 70);
+    --paper-2: oklch(21.5% 0.007 70);
+    --paper-3: oklch(26% 0.008 70);
+    --ink: oklch(92% 0.012 85);
+    --graphite: oklch(73% 0.01 80);
+    --faint: oklch(64% 0.01 80);
+    --rule: oklch(30% 0.008 70);
+    --rule-strong: oklch(42% 0.01 70);
     --action: oklch(76% 0.11 256);
-    --action-tint: oklch(26% 0.04 256);
+    --action-tint: oklch(28% 0.04 256);
     --pass: oklch(76% 0.13 152);
-    --pass-tint: oklch(24% 0.035 152);
+    --pass-tint: oklch(25% 0.035 152);
     --fail: oklch(73% 0.15 25);
-    --fail-tint: oklch(25% 0.045 25);
+    --fail-tint: oklch(26% 0.045 25);
     --disputed: oklch(81% 0.12 82);
-    --disputed-tint: oklch(26% 0.04 82);
+    --disputed-tint: oklch(27% 0.04 82);
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: oklch(17.5% 0.006 260);
-  --paper-2: oklch(21% 0.007 260);
-  --paper-3: oklch(25% 0.008 260);
-  --ink: oklch(92.5% 0.004 95);
-  --graphite: oklch(72% 0.008 260);
-  --faint: oklch(60% 0.008 260);
-  --rule: oklch(29% 0.007 260);
-  --rule-strong: oklch(40% 0.008 260);
+  --paper: oklch(18% 0.006 70);
+  --paper-2: oklch(21.5% 0.007 70);
+  --paper-3: oklch(26% 0.008 70);
+  --ink: oklch(92% 0.012 85);
+  --graphite: oklch(73% 0.01 80);
+  --faint: oklch(64% 0.01 80);
+  --rule: oklch(30% 0.008 70);
+  --rule-strong: oklch(42% 0.01 70);
   --action: oklch(76% 0.11 256);
-  --action-tint: oklch(26% 0.04 256);
+  --action-tint: oklch(28% 0.04 256);
   --pass: oklch(76% 0.13 152);
-  --pass-tint: oklch(24% 0.035 152);
+  --pass-tint: oklch(25% 0.035 152);
   --fail: oklch(73% 0.15 25);
-  --fail-tint: oklch(25% 0.045 25);
+  --fail-tint: oklch(26% 0.045 25);
   --disputed: oklch(81% 0.12 82);
-  --disputed-tint: oklch(26% 0.04 82);
+  --disputed-tint: oklch(27% 0.04 82);
 }
 
 *,
@@ -104,6 +104,9 @@ html {
 
 body {
   margin: 0;
+  accent-color: var(--action);
+  caret-color: var(--action);
+  scrollbar-color: var(--rule-strong) transparent;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -443,8 +446,8 @@ table.data thead th {
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--graphite);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.05em;
   white-space: nowrap;
   border-bottom: 1px solid var(--rule-strong);
 }
@@ -479,8 +482,9 @@ table.data tbody tr:hover {
 
 .sort-arrow {
   display: inline-block;
-  width: 0.8em;
-  font-size: 0.9em;
+  width: 0.6em;
+  height: 0.6em;
+  margin-left: 0.3em;
 }
 
 /* ---------- interval strip ---------- */
@@ -730,8 +734,8 @@ select:focus-visible {
 .facts dt {
   font-size: var(--text-xs);
   color: var(--graphite);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.05em;
 }
 
 .facts dd {
@@ -822,12 +826,11 @@ details.json > pre {
 }
 
 .turn-num {
-  display: block;
+  margin-right: auto;
   font-weight: 700;
   font-size: var(--text-lg);
-  line-height: 1.1;
+  line-height: 1;
   color: var(--ink);
-  margin-bottom: 2px;
 }
 
 .ev {
@@ -839,6 +842,10 @@ details.json > pre {
 }
 
 .ev__idx {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 2px;
   color: var(--faint);
   font-size: var(--text-xs);
   text-align: right;
@@ -870,8 +877,8 @@ details.json > pre {
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--graphite);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.05em;
   margin-right: var(--space-2);
 }
 
@@ -883,11 +890,6 @@ details.json > pre {
   color: var(--graphite);
   font-style: italic;
   font-size: var(--text-sm);
-}
-
-.ev--cited {
-  background: var(--paper-2);
-  border-radius: var(--radius);
 }
 
 .ev:target {
@@ -945,10 +947,19 @@ details.json > pre {
   border-left-color: var(--fail);
 }
 
+/* The parting move is marked once, in ink: a darker side line and a plain label. */
 .call--divergent {
-  background: var(--disputed-tint);
-  padding-top: var(--space-1);
-  padding-bottom: var(--space-1);
+  border-left-color: var(--ink);
+}
+
+.divergence-mark {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  padding: 0 4px;
+  white-space: nowrap;
 }
 
 /* Annotations in the margin: what the graders said about this move. */
@@ -956,24 +967,16 @@ details.json > pre {
   font-size: var(--text-sm);
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius);
-  background: var(--paper-2);
+  padding: 0 0 0 var(--space-3);
+  border-left: 1px solid var(--rule-strong);
 }
 
 .annot--fail {
-  background: var(--fail-tint);
-}
-
-.annot--judge {
-  background: var(--paper-2);
+  border-left-color: var(--fail);
 }
 
 .annot__kind {
-  font-size: var(--text-xs);
   font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .annot--fail .annot__kind {
@@ -1095,12 +1098,9 @@ tr.is-removed .row-title {
   min-width: 0;
 }
 
-.side-label {
-  font-size: var(--text-xs);
+.side-heading {
+  font-size: var(--text-base);
   font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--graphite);
 }
 
 /* The registered move list: same call index on the same line. */
@@ -1126,8 +1126,8 @@ tr.is-removed .row-title {
 .moves thead th {
   font-size: var(--text-xs);
   color: var(--graphite);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.05em;
   border-bottom: 1px solid var(--rule-strong);
 }
 
@@ -1138,7 +1138,14 @@ tr.is-removed .row-title {
 }
 
 .moves tr.is-divergent td {
-  background: var(--disputed-tint);
+  background: var(--paper-2);
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+
+.moves tr.is-divergent .divergence-mark {
+  display: inline-block;
+  margin: 0 var(--space-2) var(--space-1) 0;
 }
 
 .moves tr.is-divergent td:first-child {
@@ -1156,18 +1163,11 @@ tr.is-removed .row-title {
 }
 
 .moves .changed {
-  background: color-mix(in oklch, var(--disputed) 22%, transparent);
-  border-radius: 2px;
-}
-
-.divergence-label {
-  display: block;
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  font-weight: 650;
-  color: var(--disputed);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
 
 .args {
@@ -1175,6 +1175,81 @@ tr.is-removed .row-title {
   font-size: var(--text-xs);
   color: var(--graphite);
   overflow-wrap: anywhere;
+}
+
+.lede {
+  margin-bottom: var(--space-3);
+}
+
+.inline-heading {
+  display: inline;
+}
+
+.heading-note {
+  font-weight: 400;
+}
+
+/* Trial page: judge verdict and notes set as text, not boxes. */
+.judge {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 70ch;
+}
+
+.judge__reason {
+  font-size: var(--text-read);
+}
+
+.judge__dispute {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--rule);
+  max-width: 70ch;
+  color: var(--graphite);
+}
+
+.end-notes {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 52rem;
+  margin-bottom: var(--space-4);
+}
+
+.rubric {
+  max-width: 70ch;
+  margin-bottom: var(--space-2);
+}
+
+/* Two transcripts on one grid: a row per turn. */
+.transcripts-note {
+  margin-bottom: var(--space-3);
+}
+
+.pair__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  border-top: 1px solid var(--rule);
+  padding: var(--space-3) 0;
+}
+
+.pair__head {
+  border-top: 1px solid var(--rule-strong);
+  padding: var(--space-2) 0;
+}
+
+.pair__cell {
+  min-width: 0;
+}
+
+.pair__side-name {
+  display: none;
+}
+
+.pair .ev--turn-start {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 
 /* ---------- upload ---------- */
@@ -1208,8 +1283,21 @@ tr.is-removed .row-title {
     grid-column: 2;
   }
 
-  .vs {
+  .vs,
+  .pair__row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pair__head {
+    display: none;
+  }
+
+  .pair__side-name {
+    display: block;
+    font-size: var(--text-xs);
+    font-weight: 650;
+    color: var(--graphite);
+    margin-bottom: var(--space-1);
   }
 }
 

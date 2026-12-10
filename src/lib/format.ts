@@ -77,3 +77,11 @@ export function decodeParam(value: string): string {
 export function scenarioHref(runId: string, scenarioId: string): string {
   return `/runs/${encodeURIComponent(runId)}/scenarios/${encodeURIComponent(scenarioId)}`;
 }
+
+/**
+ * agent-gate stores tool_calls[].index 0-based but numbers calls from 1 in its messages
+ * ("matched call #1 (turn 1)"). The UI follows the messages so the two never disagree.
+ */
+export function callLabel(index: number | null | undefined): string {
+  return index == null ? "call #?" : `call #${index + 1}`;
+}

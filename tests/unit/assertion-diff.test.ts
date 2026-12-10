@@ -156,6 +156,11 @@ describe("anchorAssertion", () => {
       calls,
     );
     expect(result.anchor).toEqual({ at: "call", callIndex: 0 });
+    expect(result.diff.map((r) => [r.expected, r.status])).toEqual([
+      ["find_customer", "match"],
+      ["check_availability", "missing"],
+      ["book_appointment", "missing"],
+    ]);
   });
 
   it("puts final_state failures at the end with a value diff", () => {

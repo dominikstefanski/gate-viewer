@@ -54,9 +54,11 @@ function SortHeader({
     >
       <Link href={tableHref(base, { ...state, sort, dir: nextDir })} scroll={false}>
         {label}
-        <span className="sort-arrow" aria-hidden="true">
-          {active ? (state.dir === "asc" ? "↑" : "↓") : ""}
-        </span>
+        <svg className="sort-arrow" viewBox="0 0 10 10" aria-hidden="true">
+          {active && (
+            <path d={state.dir === "asc" ? "M5 2 9 8H1z" : "M5 8 1 2h8z"} fill="currentColor" />
+          )}
+        </svg>
       </Link>
     </th>
   );

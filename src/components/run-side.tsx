@@ -10,10 +10,9 @@ export function RunSide({ label, run }: { label: string; run: RunSummary }) {
   const ci = wilsonInterval(run.suitePasses, run.suiteTrials, run.confidence);
   return (
     <div className="vs__side">
-      <span className="side-label">{label}</span>
-      <Link href={runHref(run.id)} className="row-title">
-        {run.agentLabel}
-      </Link>
+      <h2 className="side-heading">
+        {label}: <Link href={runHref(run.id)}>{run.agentLabel}</Link>
+      </h2>
       <span className="small muted">
         <span className="id">{run.id}</span> · {formatTimestamp(run.startedAt)}
       </span>

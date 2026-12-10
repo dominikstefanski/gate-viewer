@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { TrialDetail } from "@/lib/db/queries/runs";
-import { previewJson } from "@/lib/format";
+import { callLabel, previewJson } from "@/lib/format";
 import type { TranscriptEvent } from "@/lib/ingest/results-schema";
 import type { Annotation, AnnotationIndex } from "@/lib/transcript/annotations";
 import { DiffTable } from "./diff-table";
@@ -19,10 +19,12 @@ const KIND_LABEL: Record<string, string> = {
 export function AnnotationBox({ a, context }: { a: Annotation; context?: string }) {
   return (
     <div className="annot annot--fail" role="note">
-      <span className="annot__kind">
-        {KIND_LABEL[a.kind] ?? a.kind} failed{context ? ` · ${context}` : ""}
-      </span>
-      <span className="annot__msg">{a.message}</span>
+      <p className="annot__msg">
+        <span className="annot__kind">
+          {KIND_LABEL[a.kind] ?? a.kind} failed{context ? `, ${context}` : ""}.
+        </span>{" "}
+        {a.message}
+      </p>
       <DiffTable rows={a.diff} />
       {a.diff.length === 0 && a.reportedDiff.length > 0 && (
         <ul className="reasons">
@@ -108,7 +110,7 @@ export function Transcript({
             const anns = index !== undefined ? (annotations.byCall.get(index) ?? []) : [];
             for (const a of anns) {
               margin.push(
-                <AnnotationBox key={`a-${a.position}`} a={a} context={`call #${index}`} />,
+                <AnnotationBox key={`a-${a.position}`} a={a} context={callLabel(index)} />,
               );
             }
             if (anns.length) flagged = true;
@@ -119,12 +121,12 @@ export function Transcript({
                 id={index !== undefined ? `${idPrefix}-call-${index}` : undefined}
                 className={`call${anns.length ? " call--flagged" : ""}${divergent ? " call--divergent" : ""}`}
               >
-                {divergent && <span className="divergence-label">First difference</span>}
                 <span className="call__head">
                   {!e.text && <span className="speaker">Agent</span>}
-                  <span className="muted small">call #{index ?? "?"}</span>
+                  <span className="muted small">{callLabel(index)}</span>
                   <span className="call__name">{tc.name}</span>
                   {call?.injectedFault && <span className="call__tag">planted fault</span>}
+                  {divergent && <span className="divergence-mark">first difference</span>}
                 </span>
                 <Args args={tc.args} />
               </div>
@@ -141,7 +143,7 @@ export function Transcript({
           <span className="call__head">
             <span className="speaker">Tool</span>
             <span className="call__name">{e.name}</span>
-            <span className="muted small">result of call #{call?.callIndex ?? "?"}</span>
+            <span className="muted small">result of {callLabel(call?.callIndex)}</span>
             {e.is_error && (
               <span className="call__tag call__tag--error">{e.error_kind ?? "error"}</span>
             )}
@@ -156,8 +158,9 @@ export function Transcript({
     if (cited) {
       margin.push(
         <div className="annot annot--judge" key="judge" role="note">
-          <span className="annot__kind">Judge cites this event</span>
-          {judgeReason && <span className="annot__msg">{judgeReason}</span>}
+          <p className="annot__msg">
+            <span className="annot__kind">Judge cites this event.</span> {judgeReason}
+          </p>
         </div>,
       );
     }

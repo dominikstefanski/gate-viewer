@@ -74,7 +74,7 @@ test("a regressed scenario opens a side-by-side with the first difference marked
   await page.goto(`/compare?base=${v1}&cand=${v2}`);
   await page
     .locator('section[data-class="regressed"] tr', { hasText: "book-brake-happy" })
-    .getByRole("link", { name: /call #1/ })
+    .getByRole("link", { name: /call #2/ })
     .click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("book-brake-happy");
   const divergent = page.locator("table.moves tr.is-divergent");

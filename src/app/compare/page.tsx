@@ -86,9 +86,9 @@ function ScenarioRows({
                           : "same tool calls; side by side"
                         : r.diffBaseName === r.diffCandName
                           ? r.diffBaseTurn !== r.diffCandTurn
-                            ? `call #${r.firstDiffCall}: ${r.diffCandName} in turn ${r.diffCandTurn}, base waited until turn ${r.diffBaseTurn}`
-                            : `call #${r.firstDiffCall}: ${r.diffCandName} with different arguments`
-                          : `call #${r.firstDiffCall}: ${r.diffBaseName ?? "nothing"} → ${r.diffCandName ?? "nothing"}`}
+                            ? `call #${(r.firstDiffCall ?? 0) + 1}: ${r.diffCandName} in turn ${r.diffCandTurn}, base waited until turn ${r.diffBaseTurn}`
+                            : `call #${(r.firstDiffCall ?? 0) + 1}: ${r.diffCandName} with different arguments`
+                          : `call #${(r.firstDiffCall ?? 0) + 1}: ${r.diffBaseName ?? "nothing"} → ${r.diffCandName ?? "nothing"}`}
                     </Link>
                   ) : r.cls === "fixed" || r.cls === "still_failing" ? (
                     <Link href={compareScenarioHref(base, cand, r.scenarioId)}>side by side</Link>
@@ -142,7 +142,7 @@ async function CompareBody({ baseRun, candRun }: { baseRun: RunSummary; candRun:
             {c === "still_passing" ? (
               <details>
                 <summary>
-                  <h2 style={{ display: "inline" }}>{heading}</h2>{" "}
+                  <h2 className="inline-heading">{heading}</h2>{" "}
                   <span className="muted small">{CLASS_HELP[c]}</span>
                 </summary>
                 <ScenarioRows rows={list} base={baseRun.id} cand={candRun.id} />
@@ -150,10 +150,7 @@ async function CompareBody({ baseRun, candRun }: { baseRun: RunSummary; candRun:
             ) : (
               <>
                 <h2>
-                  {heading}{" "}
-                  <span className="muted small" style={{ fontWeight: 400 }}>
-                    {CLASS_HELP[c]}
-                  </span>
+                  {heading} <span className="muted small heading-note">{CLASS_HELP[c]}</span>
                 </h2>
                 <ScenarioRows rows={list} base={baseRun.id} cand={candRun.id} />
               </>

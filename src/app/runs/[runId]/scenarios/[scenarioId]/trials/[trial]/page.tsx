@@ -96,8 +96,8 @@ export default async function TrialPage({ params }: Props) {
       {verdict && (
         <section className="section" aria-labelledby="judge-h">
           <h2 id="judge-h">Judge</h2>
-          <div className="annot annot--judge">
-            <span>
+          <div className="judge">
+            <p>
               <span
                 className={`verdict verdict--${verdict.passed === null ? "neutral" : verdict.passed ? "pass" : "fail"}`}
               >
@@ -110,12 +110,12 @@ export default async function TrialPage({ params }: Props) {
                   <a href={`#ev-${verdict.citedTurn}`}>cites event {verdict.citedTurn}</a>
                 </>
               )}
-            </span>
-            <span className="annot__msg">{verdict.reason}</span>
-            {verdict.error && <span className="verdict verdict--fail">{verdict.error}</span>}
+            </p>
+            <p className="judge__reason">{verdict.reason}</p>
+            {verdict.error && <p className="verdict verdict--fail">{verdict.error}</p>}
           </div>
           {trial.status === "disputed" && (
-            <p className="note small" style={{ marginTop: "var(--space-2)" }}>
+            <p className="judge__dispute small">
               The code assertions and the judge disagree on this trial. Under this run's policy it
               counts as {trial.countsAsPass ? "a pass" : "a failure"}.
             </p>
@@ -138,14 +138,7 @@ export default async function TrialPage({ params }: Props) {
       <section className="section" aria-labelledby="end-h">
         <h2 id="end-h">After the last turn</h2>
         {annotations.atEnd.length > 0 && (
-          <div
-            style={{
-              display: "grid",
-              gap: "var(--space-2)",
-              maxWidth: "52rem",
-              marginBottom: "var(--space-4)",
-            }}
-          >
+          <div className="end-notes">
             {annotations.atEnd.map((a) => (
               <AnnotationBox key={a.position} a={a} />
             ))}
@@ -185,7 +178,7 @@ export default async function TrialPage({ params }: Props) {
       <section className="section" aria-labelledby="scenario-h">
         <h2 id="scenario-h">Scenario definition</h2>
         {scenario.rubric && (
-          <p className="small" style={{ maxWidth: "70ch", marginBottom: "var(--space-2)" }}>
+          <p className="small rubric">
             <span className="muted">Rubric: </span>
             {scenario.rubric}
           </p>

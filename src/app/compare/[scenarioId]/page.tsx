@@ -62,6 +62,66 @@ function CallCell({
 }
 
 /**
+ * Both transcripts registered on one grid: one row per user turn, base on the left and
+ * candidate on the right, so the same turn always starts on the same line. On a phone
+ * the columns stack and the turns interleave (base turn 1, candidate turn 1, ...).
+ */
+function TranscriptPair({
+  base,
+  cand,
+  divergentCall,
+}: {
+  base: TrialDetail;
+  cand: TrialDetail;
+  divergentCall: number | null;
+}) {
+  const turns = [
+    ...new Set([...base.trial.transcript, ...cand.trial.transcript].map((e) => e.turn)),
+  ].sort((x, y) => x - y);
+  const sides = [
+    { label: "Base", d: base, prefix: "b", annotations: indexFailedAssertions(base) },
+    { label: "Candidate", d: cand, prefix: "c", annotations: indexFailedAssertions(cand) },
+  ];
+  return (
+    <div className="pair">
+      <div className="pair__row pair__head">
+        {sides.map((side) => (
+          <h3 key={side.prefix}>
+            {side.label}, trial {side.d.trial.trialIndex}
+          </h3>
+        ))}
+      </div>
+      {turns.map((turn) => (
+        <div className="pair__row" key={turn}>
+          {sides.map((side) => {
+            const events = side.d.trial.transcript.filter((e) => e.turn === turn);
+            return (
+              <div className="pair__cell" key={side.prefix}>
+                <span className="pair__side-name">{side.label}</span>
+                {events.length === 0 ? (
+                  <p className="muted small">No events in turn {turn}.</p>
+                ) : (
+                  <Transcript
+                    events={events}
+                    calls={side.d.toolCalls}
+                    annotations={side.annotations}
+                    citedEvent={side.d.verdict?.citedTurn}
+                    judgeReason={side.d.verdict?.reason}
+                    divergentCall={divergentCall}
+                    compact
+                    idPrefix={side.prefix}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
  * Tool-call args come back from a jsonb column, which reorders keys; the transcript is
  * stored as json and keeps the agent's order, so display args are taken from there.
  */
@@ -105,9 +165,9 @@ function MoveList({
           const after = diff !== null && row.index > diff.index;
           return (
             <tr key={row.index} className={isDiv ? "is-divergent" : after ? "is-after" : undefined}>
-              <td>#{row.index}</td>
+              <td>#{row.index + 1}</td>
               <td>
-                {isDiv && <span className="divergence-label">First difference</span>}
+                {isDiv && <span className="divergence-mark">first difference</span>}
                 <CallCell
                   call={row.base}
                   changed={isDiv ? changed : new Set()}
@@ -149,7 +209,7 @@ function TrialPicker({
 }) {
   return (
     <div className="vs__side">
-      <span className="side-label">{label}</span>
+      <h2 className="side-heading">{label}</h2>
       <span>
         <Link href={trialHref(runId, detail.scenario.scenarioId, detail.trial.trialIndex)}>
           Trial {detail.trial.trialIndex}
@@ -247,15 +307,15 @@ export default async function CompareScenarioPage({ params, searchParams }: Prop
 
       <section className="section" aria-labelledby="moves-h">
         <h2 id="moves-h">Tool calls, step by step</h2>
-        <p className="muted small" style={{ marginBottom: "var(--space-3)" }}>
+        <p className="muted small lede">
           {diff === null
             ? "Both trials made the same tool calls with the same arguments; the difference is in the text or the results."
             : diff.kind === "name"
-              ? `At call #${diff.index} the base called ${base.toolCalls[diff.index]?.name} and the candidate called ${cand.toolCalls[diff.index]?.name}.`
+              ? `At call #${diff.index + 1} the base called ${base.toolCalls[diff.index]?.name} and the candidate called ${cand.toolCalls[diff.index]?.name}.`
               : diff.kind === "args"
-                ? `At call #${diff.index} both called ${base.toolCalls[diff.index]?.name}, with different ${diff.paths.join(", ")}.`
+                ? `At call #${diff.index + 1} both called ${base.toolCalls[diff.index]?.name}, with different ${diff.paths.join(", ")}.`
                 : diff.kind === "turn"
-                  ? `Call #${diff.index} is the same ${base.toolCalls[diff.index]?.name} call, but the base made it in turn ${diff.baseTurn} and the candidate in turn ${diff.candidateTurn}.`
+                  ? `Call #${diff.index + 1} is the same ${base.toolCalls[diff.index]?.name} call, but the base made it in turn ${diff.baseTurn} and the candidate in turn ${diff.candidateTurn}.`
                   : diff.kind === "only_in_base"
                     ? `The candidate stopped after ${diff.index} calls; the base went on to call ${base.toolCalls[diff.index]?.name}.`
                     : `The base stopped after ${diff.index} calls; the candidate went on to call ${cand.toolCalls[diff.index]?.name}.`}
@@ -265,30 +325,10 @@ export default async function CompareScenarioPage({ params, searchParams }: Prop
 
       <section className="section" aria-labelledby="transcripts-h">
         <h2 id="transcripts-h">Transcripts</h2>
-        <div className="vs">
-          {(
-            [
-              ["Base", base, "b"],
-              ["Candidate", cand, "c"],
-            ] as const
-          ).map(([label, d, prefix]) => (
-            <div key={prefix} className="vs__side">
-              <span className="side-label">
-                {label} · trial {d.trial.trialIndex}
-              </span>
-              <Transcript
-                events={d.trial.transcript}
-                calls={d.toolCalls}
-                annotations={indexFailedAssertions(d)}
-                citedEvent={d.verdict?.citedTurn}
-                judgeReason={d.verdict?.reason}
-                divergentCall={diff?.index}
-                compact
-                idPrefix={prefix}
-              />
-            </div>
-          ))}
-        </div>
+        <p className="muted small transcripts-note">
+          Set side by side one turn at a time, so turn N starts on the same line in both columns.
+        </p>
+        <TranscriptPair base={base} cand={cand} divergentCall={diff?.index ?? null} />
       </section>
     </>
   );
