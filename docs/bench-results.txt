@@ -1,0 +1,9 @@
+node v23.9.0, postgres 17.12
+synthetic runs: 250 scenarios x 20 trials = 5000 trials, 16.8 MB JSON each
+fixtures (125 trials, ~0.9 MB): median 131 ms per run (45 ingests, parse + validate + insert)
+synthetic (5,000 trials): median 4802 ms per run (10 ingests, parse + validate + insert)
+compare v1 -> v2 (25 scenarios): median 1.96 ms per compare (25 scenarios, 30 samples, round trip from Node)
+compare synthetic (250 scenarios): median 4.18 ms per compare (250 scenarios, 30 samples, round trip from Node)
+EXPLAIN (ANALYZE, BUFFERS) written to docs/explain-compare-synthetic.txt
+Planning Time: 0.496 ms
+Execution Time: 2.532 ms

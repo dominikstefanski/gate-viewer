@@ -1,0 +1,65 @@
+Sort (actual time=2.345..2.359 rows=250 loops=1)
+  Sort Key: (array_position('{regressed,fixed,still_failing,added,removed,still_passing}'::text[], CASE WHEN (scenarios.run_id IS NULL) THEN 'added'::text WHEN (scenarios_1.run_id IS NULL) THEN 'removed'::text WHEN (scenarios.gate_passed AND (NOT scenarios_1.gate_passed)) THEN 'regressed'::text WHEN ((NOT scenarios.gate_passed) AND scenarios_1.gate_passed) THEN 'fixed'::text WHEN scenarios.gate_passed THEN 'still_passing'::text ELSE 'still_failing'::text END)), (COALESCE(scenarios.scenario_id, scenarios_1.scenario_id)) COLLATE "C"
+  Sort Method: quicksort  Memory: 55kB
+  Buffers: shared hit=967
+  ->  Nested Loop Left Join (actual time=0.219..2.168 rows=250 loops=1)
+        Join Filter: ((t.id IS NOT NULL) AND (t_1.id IS NOT NULL))
+        Buffers: shared hit=967
+        ->  Nested Loop Left Join (actual time=0.197..1.445 rows=250 loops=1)
+              Buffers: shared hit=532
+              ->  Nested Loop Left Join (actual time=0.195..0.922 rows=250 loops=1)
+                    Buffers: shared hit=322
+                    ->  Hash Full Join (actual time=0.192..0.388 rows=250 loops=1)
+                          Hash Cond: (scenarios.scenario_id = scenarios_1.scenario_id)
+                          Buffers: shared hit=112
+                          ->  Seq Scan on scenarios (actual time=0.012..0.079 rows=250 loops=1)
+                                Filter: (run_id = 'synthbase001'::text)
+                                Rows Removed by Filter: 325
+                                Buffers: shared hit=56
+                          ->  Hash (actual time=0.167..0.168 rows=250 loops=1)
+                                Buckets: 1024  Batches: 1  Memory Usage: 29kB
+                                Buffers: shared hit=56
+                                ->  Seq Scan on scenarios scenarios_1 (actual time=0.032..0.113 rows=250 loops=1)
+                                      Filter: (run_id = 'synthcand001'::text)
+                                      Rows Removed by Filter: 325
+                                      Buffers: shared hit=56
+                    ->  Limit (actual time=0.002..0.002 rows=0 loops=250)
+                          Buffers: shared hit=210
+                          ->  Result (actual time=0.002..0.002 rows=0 loops=250)
+                                One-Time Filter: (CASE WHEN (scenarios.run_id IS NULL) THEN 'added'::text WHEN (scenarios_1.run_id IS NULL) THEN 'removed'::text WHEN (scenarios.gate_passed AND (NOT scenarios_1.gate_passed)) THEN 'regressed'::text WHEN ((NOT scenarios.gate_passed) AND scenarios_1.gate_passed) THEN 'fixed'::text WHEN scenarios.gate_passed THEN 'still_passing'::text ELSE 'still_failing'::text END = 'regressed'::text)
+                                Buffers: shared hit=210
+                                ->  Index Scan using trials_pick_idx on trials t (actual time=0.005..0.005 rows=1 loops=70)
+                                      Index Cond: ((run_id = 'synthbase001'::text) AND (scenario_id = COALESCE(scenarios.scenario_id, scenarios_1.scenario_id)) AND (counts_as_pass = true))
+                                      Buffers: shared hit=210
+              ->  Limit (actual time=0.002..0.002 rows=0 loops=250)
+                    Buffers: shared hit=210
+                    ->  Result (actual time=0.002..0.002 rows=0 loops=250)
+                          One-Time Filter: (CASE WHEN (scenarios.run_id IS NULL) THEN 'added'::text WHEN (scenarios_1.run_id IS NULL) THEN 'removed'::text WHEN (scenarios.gate_passed AND (NOT scenarios_1.gate_passed)) THEN 'regressed'::text WHEN ((NOT scenarios.gate_passed) AND scenarios_1.gate_passed) THEN 'fixed'::text WHEN scenarios.gate_passed THEN 'still_passing'::text ELSE 'still_failing'::text END = 'regressed'::text)
+                          Buffers: shared hit=210
+                          ->  Index Scan using trials_pick_idx on trials t_1 (actual time=0.005..0.005 rows=1 loops=70)
+                                Index Cond: ((run_id = 'synthcand001'::text) AND (scenario_id = COALESCE(scenarios.scenario_id, scenarios_1.scenario_id)) AND (counts_as_pass = false))
+                                Buffers: shared hit=210
+        ->  Memoize (actual time=0.002..0.002 rows=0 loops=250)
+              Cache Key: t.id, t_1.id
+              Cache Mode: binary
+              Hits: 179  Misses: 71  Evictions: 0  Overflows: 0  Memory Usage: 11kB
+              Buffers: shared hit=435
+              ->  Limit (actual time=0.007..0.007 rows=1 loops=71)
+                    Buffers: shared hit=435
+                    ->  Sort (actual time=0.007..0.007 rows=1 loops=71)
+                          Sort Key: (COALESCE(tool_calls.call_index, tool_calls_1.call_index))
+                          Sort Method: quicksort  Memory: 25kB
+                          Buffers: shared hit=435
+                          ->  Merge Full Join (actual time=0.005..0.006 rows=2 loops=71)
+                                Merge Cond: (tool_calls.call_index = tool_calls_1.call_index)
+                                Filter: ((tool_calls.name IS DISTINCT FROM tool_calls_1.name) OR (tool_calls.args IS DISTINCT FROM tool_calls_1.args) OR (tool_calls.turn IS DISTINCT FROM tool_calls_1.turn))
+                                Rows Removed by Filter: 1
+                                Buffers: shared hit=435
+                                ->  Index Scan using tool_calls_trial_id_call_index_pk on tool_calls (actual time=0.002..0.002 rows=3 loops=71)
+                                      Index Cond: (trial_id = t.id)
+                                      Buffers: shared hit=214
+                                ->  Index Scan using tool_calls_trial_id_call_index_pk on tool_calls tool_calls_1 (actual time=0.002..0.002 rows=2 loops=71)
+                                      Index Cond: (trial_id = t_1.id)
+                                      Buffers: shared hit=221
+Planning Time: 0.496 ms
+Execution Time: 2.532 ms
