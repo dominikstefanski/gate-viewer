@@ -58,12 +58,21 @@ describe("ingest", () => {
     };
     const first = doc.trials[0];
     const rows = (await db.execute(sql`
-      select seed::text as seed, jsonb_typeof(transcript) as transcript_type
+      select seed::text as seed, json_typeof(transcript) as transcript_type
       from trials where scenario_id = ${first?.scenario_id} and trial_index = ${first?.trial}
     `)) as unknown as { seed: string; transcript_type: string }[];
     expect(rows[0]).toEqual({ seed: String(first?.seed), transcript_type: "array" });
     const argTypes = await db.execute(sql`select distinct jsonb_typeof(args) as t from tool_calls`);
     expect(argTypes).toEqual([{ t: "object" }]);
+  });
+
+  it("returns transcripts with the agent's key order intact", async () => {
+    await processUpload(db, fixtureText("bike-shop-v2"));
+    const rows = (await db.execute(sql`
+      select transcript from trials where scenario_id = 'book-brake-happy' and trial_index = 0
+    `)) as unknown as { transcript: { tool_calls?: { args: object }[] }[] }[];
+    const args = rows[0]?.transcript[7]?.tool_calls?.[0]?.args ?? {};
+    expect(Object.keys(args)).toEqual(["customer_id", "service", "slot"]);
   });
 
   it("is idempotent on run id when the same document is posted again", async () => {

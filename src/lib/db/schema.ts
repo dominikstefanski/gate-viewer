@@ -6,6 +6,7 @@ import {
   foreignKey,
   index,
   integer,
+  json,
   jsonb,
   numeric,
   pgEnum,
@@ -22,7 +23,8 @@ import { DISAGREEMENT_POLICIES, DISAGREEMENTS, TRIAL_STATUSES } from "@/lib/gate
  * gets a column; anything only ever rendered whole for one trial stays JSONB. So tool
  * calls and assertions are rows (the compare query walks tool calls; run pages count
  * failing assertions), while the transcript, final_state and scenario `expect` blocks
- * are JSONB documents read back verbatim.
+ * are JSON documents read back verbatim. Tool-call args are jsonb because the compare
+ * query tests them for equality; the display-only documents are plain json.
  */
 
 export const trialStatus = pgEnum("trial_status", TRIAL_STATUSES);
@@ -82,7 +84,7 @@ export const scenarios = pgTable(
     tags: text("tags").array().notNull(),
     turns: text("turns").array().notNull(),
     rubric: text("rubric"),
-    expect: jsonb("expect").notNull(),
+    expect: json("expect").notNull(),
     trials: integer("trials").notNull(),
     passes: integer("passes").notNull(),
     disputed: integer("disputed").notNull(),
@@ -108,8 +110,10 @@ export const trials = pgTable(
     // is a plain boolean in every query instead of a repeated CASE.
     countsAsPass: boolean("counts_as_pass").notNull(),
     error: text("error"),
-    transcript: jsonb("transcript").notNull(),
-    finalState: jsonb("final_state").notNull(),
+    // json, not jsonb: these are only ever rendered, and json keeps the key order the
+    // agent produced, which jsonb normalises away.
+    transcript: json("transcript").notNull(),
+    finalState: json("final_state").notNull(),
   },
   (t) => [
     unique("trials_run_scenario_trial_key").on(t.runId, t.scenarioId, t.trialIndex),
@@ -134,7 +138,7 @@ export const toolCalls = pgTable(
     callId: text("call_id").notNull(),
     name: text("name").notNull(),
     args: jsonb("args").notNull(),
-    result: jsonb("result"),
+    result: json("result"),
     isError: boolean("is_error").notNull(),
     errorKind: text("error_kind"),
     injectedFault: boolean("injected_fault").notNull(),
@@ -152,8 +156,8 @@ export const assertionResults = pgTable(
     kind: assertionKind("kind").notNull(),
     passed: boolean("passed").notNull(),
     message: text("message").notNull(),
-    expected: jsonb("expected"),
-    actual: jsonb("actual"),
+    expected: json("expected"),
+    actual: json("actual"),
     diff: text("diff").array().notNull(),
   },
   (t) => [
