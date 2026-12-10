@@ -15,6 +15,9 @@ export type ComparedScenario = {
   candTrial: number | null;
   /** Index of the first tool call where those two trials differ (name or args). */
   firstDiffCall: number | null;
+  /** Tool names at that index; null on the side that made fewer calls. */
+  diffBaseName: string | null;
+  diffCandName: string | null;
   candDisputed: number | null;
 };
 
@@ -28,8 +31,9 @@ export type ComparedScenario = {
  * 2. For regressed rows only, two LATERAL subqueries pick the lowest-numbered passing
  *    trial in the base run and failing trial in the candidate. Each is an index seek on
  *    trials_pick_idx (run_id, scenario_id, counts_as_pass, trial_index) + LIMIT 1.
- * 3. A third LATERAL FULL JOINs those two trials' tool calls on call_index and takes the
- *    smallest index where the name or the jsonb args differ. FULL JOIN makes "one trial
+ * 3. A third LATERAL FULL JOINs those two trials' tool calls on call_index and keeps the
+ *    lowest index where the name or the jsonb args differ (ORDER BY + LIMIT 1, so the
+ *    tool names at that index come along). FULL JOIN makes "one trial
  *    stopped calling tools earlier" a difference too (the missing side is NULL, and
  *    IS DISTINCT FROM treats NULL vs value as different). jsonb equality ignores key
  *    order, which is what jsonEqual() reproduces on the client.
@@ -62,7 +66,8 @@ export function compareSql(baseRunId: string, candRunId: string): SQL {
     SELECT
       j.scenario_id, j.cls, j.base_passes, j.base_trials, j.cand_passes, j.cand_trials,
       j.cand_disputed, bt.trial_index AS base_trial, ct.trial_index AS cand_trial,
-      fd.call_index AS first_diff_call
+      fd.call_index AS first_diff_call, fd.base_name AS diff_base_name,
+      fd.cand_name AS diff_cand_name
     FROM joined j
     LEFT JOIN LATERAL (
       SELECT t.id, t.trial_index FROM trials t
@@ -75,11 +80,13 @@ export function compareSql(baseRunId: string, candRunId: string): SQL {
       ORDER BY t.trial_index LIMIT 1
     ) ct ON j.cls = 'regressed'
     LEFT JOIN LATERAL (
-      SELECT min(call_index) AS call_index
+      SELECT call_index, x.name AS base_name, y.name AS cand_name
       FROM (SELECT call_index, name, args FROM tool_calls WHERE trial_id = bt.id) x
       FULL JOIN (SELECT call_index, name, args FROM tool_calls WHERE trial_id = ct.id) y
         USING (call_index)
       WHERE x.name IS DISTINCT FROM y.name OR x.args IS DISTINCT FROM y.args
+      ORDER BY call_index
+      LIMIT 1
     ) fd ON bt.id IS NOT NULL AND ct.id IS NOT NULL
     ORDER BY
       array_position(
@@ -108,5 +115,7 @@ export async function compareRuns(
     baseTrial: (r.base_trial as number | null) ?? null,
     candTrial: (r.cand_trial as number | null) ?? null,
     firstDiffCall: (r.first_diff_call as number | null) ?? null,
+    diffBaseName: (r.diff_base_name as string | null) ?? null,
+    diffCandName: (r.diff_cand_name as string | null) ?? null,
   }));
 }

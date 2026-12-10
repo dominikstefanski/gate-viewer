@@ -38,10 +38,12 @@ const summaryColumns = {
   onDisagreement: runs.onDisagreement,
   gatePassed: runs.gatePassed,
   gateReasons: runs.gateReasons,
-  // Correlated subqueries keep this one round trip; each hits a primary-key prefix.
-  scenarioCount: sql<number>`(select count(*)::int from ${scenarios} s where s.run_id = ${runs.id})`,
-  failedScenarios: sql<number>`(select count(*)::int from ${scenarios} s where s.run_id = ${runs.id} and not s.gate_passed)`,
-  disputedTrials: sql<number>`(select count(*)::int from ${trials} t where t.run_id = ${runs.id} and t.status = 'disputed')`,
+  // Correlated subqueries keep this one round trip; each hits a primary-key prefix. The
+  // outer columns are written as literal SQL: drizzle renders a column reference unqualified in a
+  // select, and inside "from trials t" an unqualified id would silently bind to t.id.
+  scenarioCount: sql<number>`(select count(*)::int from ${scenarios} s where s.run_id = runs.id)`,
+  failedScenarios: sql<number>`(select count(*)::int from ${scenarios} s where s.run_id = runs.id and not s.gate_passed)`,
+  disputedTrials: sql<number>`(select count(*)::int from ${trials} t where t.run_id = runs.id and t.status = 'disputed')`,
 };
 
 export async function listRuns(db: Db, limit = 200): Promise<RunSummary[]> {
@@ -69,6 +71,10 @@ export type ScenarioRow = {
   gatePassed: boolean;
   /** Lowest-numbered trial that does not count as a pass, for "open the failure" links. */
   firstFailingTrial: number | null;
+  /** Status of every trial in trial order, for the per-trial marks. */
+  trialStatuses: TrialStub["status"][];
+  codeFailJudgePass: number;
+  codePassJudgeFail: number;
 };
 
 export async function listScenarios(db: Db, runId: string): Promise<ScenarioRow[]> {
@@ -85,8 +91,22 @@ export async function listScenarios(db: Db, runId: string): Promise<ScenarioRow[
       gatePassed: scenarios.gatePassed,
       firstFailingTrial: sql<number | null>`(
         select min(t.trial_index) from ${trials} t
-        where t.run_id = ${scenarios.runId} and t.scenario_id = ${scenarios.scenarioId}
+        where t.run_id = scenarios.run_id and t.scenario_id = scenarios.scenario_id
           and not t.counts_as_pass
+      )`,
+      trialStatuses: sql<TrialStub["status"][]>`(
+        select coalesce(array_agg(t.status::text order by t.trial_index), '{}') from ${trials} t
+        where t.run_id = scenarios.run_id and t.scenario_id = scenarios.scenario_id
+      )`,
+      codeFailJudgePass: sql<number>`(
+        select count(*)::int from ${trials} t
+        where t.run_id = scenarios.run_id and t.scenario_id = scenarios.scenario_id
+          and t.disagreement = 'code_fail_judge_pass'
+      )`,
+      codePassJudgeFail: sql<number>`(
+        select count(*)::int from ${trials} t
+        where t.run_id = scenarios.run_id and t.scenario_id = scenarios.scenario_id
+          and t.disagreement = 'code_pass_judge_fail'
       )`,
     })
     .from(scenarios)
@@ -259,4 +279,23 @@ export async function getTrial(
       : null,
     siblings,
   };
+}
+
+/**
+ * Default trial for one side of a scenario comparison: the lowest-numbered trial whose
+ * pass/fail matches `preferPass`, falling back to the lowest-numbered trial overall.
+ */
+export async function pickTrial(
+  db: Db,
+  runId: string,
+  scenarioId: string,
+  preferPass: boolean,
+): Promise<number | null> {
+  const [row] = await db
+    .select({ trialIndex: trials.trialIndex })
+    .from(trials)
+    .where(and(eq(trials.runId, runId), eq(trials.scenarioId, scenarioId)))
+    .orderBy(desc(sql`${trials.countsAsPass} = ${preferPass}`), asc(trials.trialIndex))
+    .limit(1);
+  return row?.trialIndex ?? null;
 }

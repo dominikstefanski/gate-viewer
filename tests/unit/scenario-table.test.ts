@@ -17,6 +17,9 @@ const row = (
   judgeErrors: 0,
   gatePassed: passes === 5,
   firstFailingTrial: passes === 5 ? null : 0,
+  trialStatuses: [],
+  codeFailJudgePass: 0,
+  codePassJudgeFail: 0,
   ...extra,
 });
 
