@@ -6,6 +6,7 @@ import { NoRuns } from "@/components/no-runs";
 import { RunSide } from "@/components/run-side";
 import { TableSkeleton } from "@/components/table-skeleton";
 import { CLASS_LABEL, COMPARE_CLASSES, type CompareClass } from "@/lib/compare/classify";
+import { firstDiffLabel } from "@/lib/compare/first-diff-label";
 import { getDb } from "@/lib/db/client";
 import { type ComparedScenario, compareRuns } from "@/lib/db/queries/compare";
 import { getRun, listRuns, type RunSummary } from "@/lib/db/queries/runs";
@@ -80,15 +81,7 @@ function ScenarioRows({
                 <td className="small">
                   {r.cls === "regressed" ? (
                     <Link href={compareScenarioHref(base, cand, r.scenarioId)}>
-                      {r.firstDiffCall === null
-                        ? r.candTrial === null
-                          ? "no failing trial; compare runs"
-                          : "same tool calls; side by side"
-                        : r.diffBaseName === r.diffCandName
-                          ? r.diffBaseTurn !== r.diffCandTurn
-                            ? `call #${(r.firstDiffCall ?? 0) + 1}: ${r.diffCandName} in turn ${r.diffCandTurn}, base waited until turn ${r.diffBaseTurn}`
-                            : `call #${(r.firstDiffCall ?? 0) + 1}: ${r.diffCandName} with different arguments`
-                          : `call #${(r.firstDiffCall ?? 0) + 1}: ${r.diffBaseName ?? "nothing"} → ${r.diffCandName ?? "nothing"}`}
+                      {firstDiffLabel(r)}
                     </Link>
                   ) : r.cls === "fixed" || r.cls === "still_failing" ? (
                     <Link href={compareScenarioHref(base, cand, r.scenarioId)}>side by side</Link>

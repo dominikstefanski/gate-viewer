@@ -112,4 +112,122 @@ describe("compareRuns (SQL)", () => {
   it("returns an empty comparison for unknown run ids", async () => {
     expect(await compareRuns(db, "nope", "also-nope")).toEqual([]);
   });
+
+  describe("edge cases beyond the fixtures", () => {
+    type Doc = {
+      run_id: string;
+      config: { gate: { min_lower_bound: number } };
+      gate: { suite: { trials: number } };
+      scenarios: {
+        id: string;
+        summary: { trials: number; passes: number; gate_passed: boolean };
+      }[];
+      trials: {
+        scenario_id: string;
+        trial: number;
+        status: string;
+        disagreement: string | null;
+        tool_calls: unknown[];
+      }[];
+    };
+
+    /** v2 under a new run id, edited, with the summaries kept consistent with the trials. */
+    function variant(runId: string, edit: (doc: Doc) => void): string {
+      const doc = parseJsonLossless(fixtureText("bike-shop-v2")) as Doc;
+      doc.run_id = runId;
+      edit(doc);
+      doc.gate.suite.trials = doc.trials.length;
+      return JSON.stringify(doc);
+    }
+    const scenario = (doc: Doc, id: string) => {
+      const s = doc.scenarios.find((x) => x.id === id);
+      if (!s) throw new Error(id);
+      return s;
+    };
+    const trialsOf = (doc: Doc, id: string) => doc.trials.filter((t) => t.scenario_id === id);
+
+    // Base: book-brake-happy has only judge errors (no trial counts) yet passed its gate,
+    // which happens with min_lower_bound 0. cancel-happy trial 0 called no tools.
+    const base = variant("edge-base", (doc) => {
+      doc.config.gate.min_lower_bound = 0;
+      for (const t of trialsOf(doc, "book-brake-happy")) {
+        Object.assign(t, { status: "judge_error", disagreement: null });
+      }
+      scenario(doc, "book-brake-happy").summary.gate_passed = true;
+      const cancel = trialsOf(doc, "cancel-happy")[0];
+      if (cancel) cancel.tool_calls = [];
+    });
+    // Candidate: availability-only ran 2 trials, both passed, and failed the gate on the
+    // lower bound. book-customer-declines and cancel-happy fail trial 0 with no tool calls.
+    const cand = variant("edge-cand", (doc) => {
+      doc.trials = doc.trials.filter((t) => t.scenario_id !== "availability-only" || t.trial < 2);
+      Object.assign(scenario(doc, "availability-only").summary, {
+        trials: 2,
+        passes: 2,
+        gate_passed: false,
+      });
+      for (const id of ["book-customer-declines", "cancel-happy"]) {
+        const t = trialsOf(doc, id)[0];
+        if (t) Object.assign(t, { status: "fail", disagreement: null, tool_calls: [] });
+        Object.assign(scenario(doc, id).summary, { passes: 4, gate_passed: false });
+      }
+    });
+
+    async function seedEdges() {
+      for (const body of [base, cand]) {
+        const r = await processUpload(db, body);
+        expect(r.kind === "stored" ? r.status : r).toBe("created");
+      }
+      return compareRuns(db, "edge-base", "edge-cand");
+    }
+
+    it("classifies like the TypeScript spec", async () => {
+      const rows = await seedEdges();
+      const gatesOf = (body: string) =>
+        resultsSchema
+          .parse(parseJsonLossless(body))
+          .scenarios.map((s) => ({ id: s.id, gatePassed: s.summary.gate_passed }));
+      expect(rows.map((r) => ({ id: r.scenarioId, cls: r.cls }))).toEqual(
+        classifyRuns(gatesOf(base), gatesOf(cand)),
+      );
+    });
+
+    it("handles regressions that lack a passing base or a failing candidate trial", async () => {
+      const rows = await seedEdges();
+      expect(rows.find((r) => r.scenarioId === "book-brake-happy")).toMatchObject({
+        cls: "regressed",
+        baseTrial: null,
+        firstDiffCall: null,
+      });
+      expect(rows.find((r) => r.scenarioId === "availability-only")).toMatchObject({
+        cls: "regressed",
+        baseTrials: 5,
+        candTrials: 2,
+        candTrial: null,
+        firstDiffCall: null,
+      });
+    });
+
+    it("agrees with firstDifference() on empty call lists", async () => {
+      const rows = await seedEdges();
+      for (const id of ["book-customer-declines", "cancel-happy"]) {
+        const r = rows.find((x) => x.scenarioId === id);
+        expect(r?.cls).toBe("regressed");
+        const [b, c] = await Promise.all([
+          getTrial(db, "edge-base", id, r?.baseTrial as number),
+          getTrial(db, "edge-cand", id, r?.candTrial as number),
+        ]);
+        expect(c?.toolCalls).toEqual([]);
+        const diff = firstDifference(b?.toolCalls ?? [], c?.toolCalls ?? []);
+        expect(r?.firstDiffCall, id).toBe(diff?.index ?? null);
+      }
+      // One side empty: the difference is at call 0 and the candidate side has nothing.
+      expect(rows.find((r) => r.scenarioId === "book-customer-declines")).toMatchObject({
+        firstDiffCall: 0,
+        diffCandName: null,
+      });
+      // Both empty: nothing differs.
+      expect(rows.find((r) => r.scenarioId === "cancel-happy")?.firstDiffCall).toBeNull();
+    });
+  });
 });
