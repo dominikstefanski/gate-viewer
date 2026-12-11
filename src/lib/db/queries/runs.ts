@@ -54,7 +54,10 @@ const summaryColumns = {
   disputedTrials: sql<number>`(select count(*)::int from ${trials} t where t.run_id = runs.id and t.status = 'disputed')`,
 };
 
-export async function listRuns(db: Db, limit = 200): Promise<RunSummary[]> {
+/** The run list and the compare pickers show at most this many runs, newest first. */
+export const RUN_LIST_LIMIT = 200;
+
+export async function listRuns(db: Db, limit = RUN_LIST_LIMIT): Promise<RunSummary[]> {
   return db
     .select(summaryColumns)
     .from(runs)

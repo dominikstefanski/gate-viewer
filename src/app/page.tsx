@@ -4,7 +4,7 @@ import { RateWithInterval } from "@/components/interval";
 import { NoRuns } from "@/components/no-runs";
 import { GateVerdict } from "@/components/status";
 import { getDb } from "@/lib/db/client";
-import { listRuns } from "@/lib/db/queries/runs";
+import { listRuns, RUN_LIST_LIMIT } from "@/lib/db/queries/runs";
 import { compareHref, formatDuration, formatTimestamp, runHref } from "@/lib/format";
 import { wilsonInterval } from "@/lib/stats/wilson";
 
@@ -102,6 +102,11 @@ export default async function RunsPage() {
               </tbody>
             </table>
           </div>
+          {runs.length === RUN_LIST_LIMIT && (
+            <p className="note">
+              Showing the newest {RUN_LIST_LIMIT} runs. Older ones open by URL.
+            </p>
+          )}
         </>
       )}
     </>
