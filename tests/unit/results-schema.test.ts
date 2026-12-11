@@ -95,6 +95,16 @@ describe("validateResults rejects bad input with a path and a reason", () => {
     });
   });
 
+  it("rejects tool call indexes that skip or are out of array order", () => {
+    const doc = loadFixture();
+    const i = doc.trials.findIndex((t: { tool_calls: unknown[] }) => t.tool_calls.length >= 2);
+    doc.trials[i].tool_calls[1].index = 5;
+    expect(errorsOf(validateResults(doc))).toContainEqual({
+      path: `trials[${i}].tool_calls[1].index`,
+      message: "tool call 1 has index 5. Indexes must run 0, 1, 2 in array order",
+    });
+  });
+
   it("allows the same tool call index in different trials", () => {
     expect(validateResults(loadFixture()).ok).toBe(true);
   });

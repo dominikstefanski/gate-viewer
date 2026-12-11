@@ -211,6 +211,14 @@ function build(strict: boolean) {
             path: ["trials", i, "tool_calls", j, "index"],
             message: `duplicate tool call index ${c.index} in trial ${t.trial} of scenario "${t.scenario_id}"`,
           });
+        } else if (c.index !== j) {
+          // The SQL pairs calls by index and firstDifference() by position. They only
+          // agree when the two are the same.
+          ctx.addIssue({
+            code: "custom",
+            path: ["trials", i, "tool_calls", j, "index"],
+            message: `tool call ${j} has index ${c.index}. Indexes must run 0, 1, 2 in array order`,
+          });
         }
         callIndexes.add(c.index);
       });
