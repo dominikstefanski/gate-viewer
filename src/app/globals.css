@@ -55,7 +55,7 @@
     --paper-3: oklch(26% 0.008 70);
     --ink: oklch(92% 0.012 85);
     --graphite: oklch(73% 0.01 80);
-    --faint: oklch(64% 0.01 80);
+    --faint: oklch(66% 0.01 80);
     --rule: oklch(30% 0.008 70);
     --rule-strong: oklch(42% 0.01 70);
     --action: oklch(76% 0.11 256);
@@ -74,7 +74,7 @@
   --paper-3: oklch(26% 0.008 70);
   --ink: oklch(92% 0.012 85);
   --graphite: oklch(73% 0.01 80);
-  --faint: oklch(64% 0.01 80);
+  --faint: oklch(66% 0.01 80);
   --rule: oklch(30% 0.008 70);
   --rule-strong: oklch(42% 0.01 70);
   --action: oklch(76% 0.11 256);
