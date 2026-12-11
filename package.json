@@ -2,7 +2,16 @@
   "name": "gate-viewer",
   "version": "0.1.0",
   "private": true,
-  "description": "Read and compare agent-gate evaluation runs.",
+  "description": "Read and compare agent-gate evaluation runs: store them in Postgres and find the first tool call where two runs differ.",
+  "author": "Dominik Stefanski",
+  "homepage": "https://github.com/dominikstefanski/gate-viewer#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dominikstefanski/gate-viewer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dominikstefanski/gate-viewer/issues"
+  },
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.33.2",
