@@ -21,7 +21,10 @@ import {
  */
 
 const unit = z.number().min(0).max(1);
-const count = z.number().int().min(0);
+// Counts, indexes and turns land in Postgres integer columns.
+const INT32_MAX = 2_147_483_647;
+const count = z.number().int().min(0).max(INT32_MAX);
+const positive = z.number().int().min(1).max(INT32_MAX);
 // Seeds are 64-bit; lossless-json hands unsafe integers over as digit strings.
 const bigInteger = z.union([z.number().int(), z.string().regex(/^-?\d+$/)]).transform(String);
 const jsonObject = z.record(z.string(), z.unknown());
@@ -50,7 +53,7 @@ function build(strict: boolean) {
       jsonObject.refine((o) => Object.keys(o).length === 1, "an expectation has exactly one key"),
     ),
     summary: obj({
-      trials: z.number().int().min(1),
+      trials: positive,
       passes: count,
       pass_rate: unit,
       ci_low: unit,
@@ -62,7 +65,7 @@ function build(strict: boolean) {
   });
 
   // Events are open in the JSON Schema too, so they keep unknown keys in both modes.
-  const eventBase = { index: count, turn: z.number().int().min(1) };
+  const eventBase = { index: count, turn: positive };
   const event = z.discriminatedUnion("type", [
     z.looseObject({ ...eventBase, type: z.literal("user"), text: z.string() }),
     z.looseObject({ ...eventBase, type: z.literal("note"), text: z.string() }),
@@ -85,7 +88,7 @@ function build(strict: boolean) {
 
   const toolCall = obj({
     index: count,
-    turn: z.number().int().min(1),
+    turn: positive,
     id: z.string(),
     name: z.string(),
     args: jsonObject,
@@ -137,7 +140,7 @@ function build(strict: boolean) {
     agent: obj({ label: z.string() }),
     judge: obj({ label: z.string() }).nullable(),
     config: obj({
-      trials_per_scenario: z.number().int().min(1),
+      trials_per_scenario: positive,
       base_seed: bigInteger,
       gate: obj({
         min_lower_bound: unit,
@@ -166,7 +169,7 @@ function build(strict: boolean) {
     });
 
     const seenTrials = new Set<string>();
-    const perScenario = new Map<string, { trials: number; passes: number }>();
+    const perScenario = new Map<string, { trials: number; passes: number; maxIndex: number }>();
     run.trials.forEach((t, i) => {
       if (!scenarioIds.has(t.scenario_id)) {
         ctx.addIssue({
@@ -211,14 +214,24 @@ function build(strict: boolean) {
         }
         callIndexes.add(c.index);
       });
-      const agg = perScenario.get(t.scenario_id) ?? { trials: 0, passes: 0 };
+      const agg = perScenario.get(t.scenario_id) ?? { trials: 0, passes: 0, maxIndex: -1 };
       agg.trials += 1;
+      agg.maxIndex = Math.max(agg.maxIndex, t.trial);
       if (countsAsPass(t.status, t.disagreement, run.config.gate.on_disagreement)) agg.passes += 1;
       perScenario.set(t.scenario_id, agg);
     });
 
     run.scenarios.forEach((s, i) => {
-      const agg = perScenario.get(s.id) ?? { trials: 0, passes: 0 };
+      const agg = perScenario.get(s.id) ?? { trials: 0, passes: 0, maxIndex: -1 };
+      // Trial links and marks are built from 0..n-1; with no duplicates (checked above),
+      // a highest index of n-1 means the indexes are exactly that range.
+      if (agg.trials > 0 && agg.maxIndex !== agg.trials - 1) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["scenarios", i, "id"],
+          message: `trials of scenario "${s.id}" must be numbered 0 to ${agg.trials - 1}`,
+        });
+      }
       if (agg.trials !== s.summary.trials || agg.passes !== s.summary.passes) {
         ctx.addIssue({
           code: "custom",

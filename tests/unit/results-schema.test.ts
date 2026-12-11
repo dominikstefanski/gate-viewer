@@ -106,6 +106,25 @@ describe("validateResults rejects bad input with a path and a reason", () => {
     expect(errorsOf(validateResults(doc)).map((e) => e.path)).toContain("trials[4].trial");
   });
 
+  it("rejects trial numbers that skip, since links and marks assume 0 to n-1", () => {
+    const doc = loadFixture("bike-shop-v1");
+    const id = doc.scenarios[0].id;
+    const last = doc.trials.findLastIndex((t: { scenario_id: string }) => t.scenario_id === id);
+    doc.trials[last].trial = 7;
+    expect(errorsOf(validateResults(doc))).toContainEqual({
+      path: "scenarios[0].id",
+      message: `trials of scenario "${id}" must be numbered 0 to 4`,
+    });
+  });
+
+  it("rejects integers that would overflow a Postgres integer column", () => {
+    const doc = loadFixture("bike-shop-v1");
+    doc.trials[0].tool_calls[0].turn = 2 ** 31;
+    expect(errorsOf(validateResults(doc)).map((e) => e.path)).toContain(
+      "trials[0].tool_calls[0].turn",
+    );
+  });
+
   it("rejects a scenario summary that does not match its trials", () => {
     const doc = loadFixture("bike-shop-v1");
     doc.scenarios[0].summary.passes = 2;
