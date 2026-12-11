@@ -1,29 +1,25 @@
 # gate-viewer
 
-A web app for reading and comparing evaluation runs from agent-gate, an eval
-framework for tool-calling LLM agents. agent-gate writes one `results.json`
-per run with every trial's transcript, the code assertions, the LLM judge's
-verdict, and a release-gate decision based on Wilson intervals. That tells you
-whether a run passed. I wanted to see what changed between the last release
-and a candidate, and at which tool call the agent started doing something
-different. Runs arrive by browser upload or by `curl` from CI and are stored
-in Postgres. It is a personal project.
+[![CI](https://github.com/dominikstefanski/gate-viewer/actions/workflows/ci.yml/badge.svg)](https://github.com/dominikstefanski/gate-viewer/actions/workflows/ci.yml)
+
+A web app for reading and comparing evaluation runs from
+[agent-gate](https://github.com/dominikstefanski/agent-gate), an eval framework
+for tool-calling LLM agents. agent-gate writes one `results.json` per run with
+every trial's transcript, the code assertions, the LLM judge's verdict, and a
+release-gate decision based on Wilson intervals. That tells you whether a run
+passed. I wanted to see what changed between the last release and a candidate,
+and at which tool call the agent started doing something different. Runs arrive
+by browser upload or by `curl` from CI and are stored in Postgres. It is a
+personal project.
 
 ![Comparing v1 and v2 of the demo agent: seven scenarios regressed](docs/compare.png)
-
-![Side by side: a passing v1 trial and a failing v2 trial, with the first differing tool call marked](docs/compare-scenario.png)
-
-![A trial transcript with the failed call-order assertion next to the call it concerns](docs/trial.png)
-
-The screenshots use the three synthetic demo runs from agent-gate's
-`make demo`, an appointment desk for a made-up bike repair shop.
 
 ## Quickstart
 
 Needs Node 22+, pnpm 10 and Docker.
 
 ```bash
-git clone <this repo> gate-viewer && cd gate-viewer
+git clone https://github.com/dominikstefanski/gate-viewer.git && cd gate-viewer
 pnpm install
 cp .env.example .env
 pnpm dev:seed        # starts Postgres on 127.0.0.1:55433, migrates, loads 3 runs, runs next dev
@@ -42,6 +38,13 @@ curl --fail-with-body --data-binary @out/results.json http://localhost:3000/api/
 
 ## What it does
 
+![Side by side: a passing v1 trial and a failing v2 trial, with the first differing tool call marked](docs/compare-scenario.png)
+
+![A trial transcript with the failed call-order assertion next to the call it concerns](docs/trial.png)
+
+The screenshots use the three synthetic demo runs from agent-gate's
+`make demo`, an appointment desk for a made-up bike repair shop.
+
 The run list shows each run's pooled pass rate with its Wilson interval drawn
 against the suite gate. A run page has one row per scenario and a mark per
 trial (filled for pass, hollow for fail, half-filled for disputed, dashed for
@@ -52,8 +55,8 @@ Compare classifies every scenario in either run (table below). A regressed
 scenario links to a passing base trial next to a failing candidate trial, with
 the first differing tool call marked and both transcripts aligned by turn.
 
-Sort order, filters, the compared runs and the chosen trials are all in the
-URL, and the scenario table works without client-side JavaScript.
+Table state, the compared runs and the chosen trials live in the URL, and the
+scenario table works without client-side JavaScript.
 
 ## Architecture
 
@@ -112,9 +115,11 @@ without waiting for the customer to say yes.
 
 `classifyScenario()` and `firstDifference()` in TypeScript are the spec. The
 integration tests run the SQL on all nine ordered pairs of the three fixtures
-(each run against itself too) and require identical answers. The e2e test
-derives the expected regressions from the fixture files with the TypeScript
-version, independent of the database.
+(each run against itself too) and on edited runs for cases the fixtures lack
+(differing trial counts, empty call lists, a regression with no failing
+trial), and require identical answers. The e2e test derives the expected
+regressions from the fixture files with the TypeScript version, independent of
+the database.
 
 ## Measured
 
@@ -132,9 +137,6 @@ from the last run (raw output in `docs/bench-results.txt`).
 | compare the two synthetic runs (250 scenarios), round trip        | 4.2 ms |
 | same, `EXPLAIN ANALYZE` execution time                            | 2.5 ms |
 
-Of the synthetic ingest, about 0.46 s is the lossless JSON parse, 0.3 s
-hashing and 0.2 s the two zod passes.
-
 `EXPLAIN ANALYZE` changed the query once. The first version filtered the trial
 lookups with `ON j.cls = 'regressed'`, and the plan showed both index scans
 running for all 250 scenarios before the result was thrown away (9.2 ms).
@@ -146,15 +148,20 @@ the scan (3.1 ms in that run). The plan is in
 
 ```bash
 pnpm lint && pnpm typecheck
-pnpm test               # 74 unit tests: schema, Wilson, classification, first difference, diffs
-pnpm test:integration   # 39 tests against real Postgres (creates gate_viewer_test)
-pnpm test:e2e           # Playwright: production build, seeds 3 runs via the API, checks compare
+pnpm test               # 83 unit tests: schema, Wilson, classification, first difference, diffs
+pnpm test:integration   # 48 tests against real Postgres (creates gate_viewer_test)
+pnpm test:e2e           # Playwright: production build, seeds runs via the API, checks pages
 docker build -t gate-viewer .
 ```
 
 Wilson intervals are checked against every number agent-gate wrote into the
-fixtures, to 1e-12. A query test caught Drizzle rendering an outer column unqualified inside a correlated
-subquery, where it silently bound to the inner table's column.
+fixtures, to 1e-12. A query test caught Drizzle rendering an outer column
+unqualified inside a correlated subquery, where it silently bound to the inner
+table's column. The e2e suite also uploads a run whose transcripts, tool
+arguments and judge reasons hold `<script>` tags and `javascript:` URLs and
+checks that every page shows them as text. Two migrators started at once
+against an empty database must both succeed, since the Docker image migrates
+on start.
 `.github/workflows/ci.yml` runs all of the above against a Postgres service
 container.
 
@@ -171,17 +178,21 @@ UI decisions (color, type scale, dark mode) are in
 - `$regex` matchers in expected arguments run as JavaScript regular
   expressions. agent-gate uses Python's `re`, so unusual patterns may behave
   differently.
-- Uploads are capped at 50 MB and held in memory.
+- Uploads are capped at 50 MB, counted while they stream, and parsed in
+  memory.
+- The run list and the compare pickers show the newest 200 runs.
 - Only results schema 1.x is accepted. Unknown fields are ignored and reported
   as warnings.
 
 ## Notes on agent-gate's results format
 
-The JSON Schema sets `additionalProperties: false` everywhere, although the
-docs promise that new optional fields keep the major version, so gate-viewer
-validates leniently. Assertion records don't say which tool call they
-concern. The call number is only in the human-readable `message`, so
-gate-viewer re-derives it from `expected` and the trial's calls.
+agent-gate's schema leaves its objects open, and newer files carry fields
+gate-viewer does not model, such as `trials[].counts_as_pass` and
+`assertions[].call_index`. gate-viewer stores what it models and lists the rest
+as warnings. It derives pass status itself from the status, the disagreement
+and the run's policy. It places a failed assertion next to its call by
+matching `expected` against the trial's calls, which also works for older
+files that have no `call_index`.
 
 ## License
 

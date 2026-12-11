@@ -39,3 +39,23 @@ from it, so the first paint has the right theme. Dark values live under
 `@media (prefers-color-scheme: dark)` with `:root:not([data-theme="light"])`,
 and again under `:root[data-theme="dark"]`. Status and action hues are
 retuned in dark mode to keep AA contrast.
+
+## Queries per request
+
+Every page is `force-dynamic` and reads Postgres on each request, so a run
+posted to the API shows up on the next page load with no rebuild or
+revalidation step. No page issues a query per row. The counts below are
+statements per request and do not grow with the number of scenarios or
+trials.
+
+| request                     | statements | what runs                                                        |
+| --------------------------- | ---------- | ---------------------------------------------------------------- |
+| `/`                         | 1          | run list with three correlated counts                            |
+| `/runs/[runId]`             | 2          | run header, then the scenario table                              |
+| `/runs/.../trials/[trial]`  | 6          | run header, trial with scenario, then four lookups in parallel   |
+| `/compare?base=&cand=`      | 4          | run list for the picker, two run headers, the compare query      |
+| `/compare/[scenarioId]`     | 14         | two run headers, two trial picks, two five-statement trial loads |
+| `POST /api/runs` (demo run) | 6          | one insert per table inside one transaction                      |
+
+The trial picks are skipped when `bt` and `ct` are in the URL. Ingest inserts
+in chunks of 1,000 rows, so a 5,000-trial run takes a few more statements.
