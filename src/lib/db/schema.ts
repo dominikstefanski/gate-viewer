@@ -20,11 +20,11 @@ import { DISAGREEMENT_POLICIES, DISAGREEMENTS, TRIAL_STATUSES } from "@/lib/gate
 
 /*
  * Normalisation rule of thumb: anything the app filters, joins, aggregates or compares on
- * gets a column; anything only ever rendered whole for one trial stays JSONB. So tool
- * calls and assertions are rows (the compare query walks tool calls; run pages count
- * failing assertions), while the transcript, final_state and scenario `expect` blocks
- * are JSON documents read back verbatim. Tool-call args are jsonb because the compare
- * query tests them for equality; the display-only documents are plain json.
+ * gets a column, and anything only ever rendered whole for one trial stays a document. So
+ * tool calls and assertions are rows (the compare query walks tool calls), while the
+ * transcript, final_state and scenario `expect` blocks are read back verbatim. Those are
+ * plain json, which keeps the agent's key order. Tool-call args are jsonb because the
+ * compare query tests them for equality.
  */
 
 export const trialStatus = pgEnum("trial_status", TRIAL_STATUSES);
