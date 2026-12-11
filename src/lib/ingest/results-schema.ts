@@ -256,10 +256,7 @@ export const resultsSchema = build(false);
 
 export type RunResults = z.output<typeof resultsSchema>;
 export type ResultsTrial = RunResults["trials"][number];
-export type ResultsScenario = RunResults["scenarios"][number];
 export type TranscriptEvent = ResultsTrial["transcript"][number];
-export type ResultsToolCall = ResultsTrial["tool_calls"][number];
-export type ResultsAssertion = ResultsTrial["assertions"][number];
 
 export type ValidationIssue = { path: string; message: string };
 

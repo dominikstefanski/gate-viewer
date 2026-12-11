@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { TrialDetail } from "@/lib/db/queries/runs";
-import { callLabel, previewJson } from "@/lib/format";
+import { callLabel } from "@/lib/format";
 import type { TranscriptEvent } from "@/lib/ingest/results-schema";
 import type { Annotation, AnnotationIndex } from "@/lib/transcript/annotations";
 import { DiffTable } from "./diff-table";
@@ -205,10 +205,4 @@ export function Transcript({
   }
 
   return <div className={`score${compact ? " score--compact" : ""}`}>{rows}</div>;
-}
-
-export function callSummary(
-  call: { name: string; args: Record<string, unknown> } | undefined,
-): string {
-  return call ? `${call.name}(${previewJson(call.args, 60)})` : "";
 }
