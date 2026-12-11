@@ -6,7 +6,13 @@ import { Transcript } from "@/components/transcript";
 import { CLASS_LABEL, classifyScenario } from "@/lib/compare/classify";
 import { getDb } from "@/lib/db/client";
 import { getRun, getTrial, pickTrial, type TrialDetail } from "@/lib/db/queries/runs";
-import { compareHref, compareScenarioHref, decodeParam, trialHref } from "@/lib/format";
+import {
+  compareHref,
+  compareScenarioHref,
+  decodeParam,
+  parseTrialIndex,
+  trialHref,
+} from "@/lib/format";
 import { indexFailedAssertions } from "@/lib/transcript/annotations";
 import {
   alignByIndex,
@@ -22,11 +28,6 @@ type Props = {
 };
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-
-function parseTrial(v: string | string[] | undefined): number | null {
-  const n = Number(first(v));
-  return first(v) !== undefined && Number.isInteger(n) && n >= 0 ? n : null;
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `Compare ${decodeParam((await params).scenarioId)}` };
@@ -257,8 +258,8 @@ export default async function CompareScenarioPage({ params, searchParams }: Prop
 
   // Defaults show the interesting pair: a base trial that passed, a candidate that failed.
   const [bt, ct] = await Promise.all([
-    parseTrial(sp.bt) ?? pickTrial(db, baseId, scenarioId, true),
-    parseTrial(sp.ct) ?? pickTrial(db, candId, scenarioId, false),
+    parseTrialIndex(sp.bt) ?? pickTrial(db, baseId, scenarioId, true),
+    parseTrialIndex(sp.ct) ?? pickTrial(db, candId, scenarioId, false),
   ]);
   const [base, cand] = await Promise.all([
     bt === null ? null : getTrial(db, baseId, scenarioId, bt),

@@ -6,7 +6,7 @@ import { GateVerdict, TrialMarks, TrialStatus } from "@/components/status";
 import { AnnotationBox, Transcript } from "@/components/transcript";
 import { getDb } from "@/lib/db/client";
 import { getRun, getTrial } from "@/lib/db/queries/runs";
-import { decodeParam, runHref } from "@/lib/format";
+import { decodeParam, parseTrialIndex, runHref } from "@/lib/format";
 import { indexFailedAssertions } from "@/lib/transcript/annotations";
 
 export const dynamic = "force-dynamic";
@@ -15,8 +15,8 @@ type Props = { params: Promise<{ runId: string; scenarioId: string; trial: strin
 
 async function load(params: Props["params"]) {
   const p = await params;
-  const trialIndex = Number(p.trial);
-  if (!Number.isInteger(trialIndex) || trialIndex < 0) return null;
+  const trialIndex = parseTrialIndex(p.trial);
+  if (trialIndex === null) return null;
   const runId = decodeParam(p.runId);
   const db = getDb();
   const [run, detail] = await Promise.all([

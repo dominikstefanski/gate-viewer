@@ -1,6 +1,7 @@
 import { type SQL, sql } from "drizzle-orm";
 import type { CompareClass } from "@/lib/compare/classify";
 import type { Db } from "../client";
+import { unmatchable } from "./runs";
 
 export type ComparedScenario = {
   scenarioId: string;
@@ -113,6 +114,7 @@ export async function compareRuns(
   baseRunId: string,
   candRunId: string,
 ): Promise<ComparedScenario[]> {
+  if (unmatchable(baseRunId, candRunId)) return [];
   const rows = await db.execute(compareSql(baseRunId, candRunId));
 
   return (rows as unknown as Record<string, unknown>[]).map((r) => ({

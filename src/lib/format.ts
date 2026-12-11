@@ -74,6 +74,15 @@ export function decodeParam(value: string): string {
   }
 }
 
+/**
+ * A trial index from a URL. Anything but plain digits is rejected, and so is anything
+ * past nine digits: Postgres would refuse it as an integer and the page would 500.
+ */
+export function parseTrialIndex(value: string | string[] | undefined): number | null {
+  const v = Array.isArray(value) ? value[0] : value;
+  return v !== undefined && /^\d{1,9}$/.test(v) ? Number(v) : null;
+}
+
 export function scenarioHref(runId: string, scenarioId: string): string {
   return `/runs/${encodeURIComponent(runId)}/scenarios/${encodeURIComponent(scenarioId)}`;
 }

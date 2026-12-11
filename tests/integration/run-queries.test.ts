@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { getTrial, listRuns, listScenarios, pickTrial } from "@/lib/db/queries/runs";
+import { compareRuns } from "@/lib/db/queries/compare";
+import { getRun, getTrial, listRuns, listScenarios, pickTrial } from "@/lib/db/queries/runs";
 import { processUpload } from "@/lib/ingest/process-upload";
 import { FIXTURE_NAMES, fixtureText } from "../support/fixtures";
 import { connectTestDb } from "./helpers";
@@ -60,5 +61,15 @@ describe("run list and scenario queries", () => {
     // No trial passes in v2, so asking for a pass falls back to trial 0.
     expect(await pickTrial(db, "d3657d88b22f", "book-brake-happy", true)).toBe(0);
     expect(await pickTrial(db, "d3657d88b22f", "nope", true)).toBeNull();
+  });
+
+  it("treats ids with a NUL (from %00 in a URL) as unknown instead of throwing", async () => {
+    await seedAll();
+    const nul = "d8651e56f3ac\u0000";
+    expect(await getRun(db, nul)).toBeNull();
+    expect(await listScenarios(db, nul)).toEqual([]);
+    expect(await getTrial(db, "d8651e56f3ac", "\u0000", 0)).toBeNull();
+    expect(await pickTrial(db, nul, "book-brake-happy", true)).toBeNull();
+    expect(await compareRuns(db, nul, "d3657d88b22f")).toEqual([]);
   });
 });

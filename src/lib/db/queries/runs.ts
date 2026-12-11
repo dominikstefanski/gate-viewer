@@ -3,6 +3,14 @@ import type { TranscriptEvent } from "@/lib/ingest/results-schema";
 import type { Db } from "../client";
 import { assertionResults, judgeVerdicts, runs, scenarios, toolCalls, trials } from "../schema";
 
+/**
+ * Postgres text cannot hold U+0000, so a URL that carries one (%00) would make the query
+ * fail with a 500. No stored id can contain it, so such a lookup simply matches nothing.
+ */
+export function unmatchable(...ids: string[]): boolean {
+  return ids.some((id) => id.includes("\u0000"));
+}
+
 export type RunSummary = {
   id: string;
   agentLabel: string;
@@ -55,6 +63,7 @@ export async function listRuns(db: Db, limit = 200): Promise<RunSummary[]> {
 }
 
 export async function getRun(db: Db, runId: string): Promise<RunSummary | null> {
+  if (unmatchable(runId)) return null;
   const [row] = await db.select(summaryColumns).from(runs).where(eq(runs.id, runId));
   return row ?? null;
 }
@@ -78,6 +87,7 @@ export type ScenarioRow = {
 };
 
 export async function listScenarios(db: Db, runId: string): Promise<ScenarioRow[]> {
+  if (unmatchable(runId)) return [];
   return db
     .select({
       scenarioId: scenarios.scenarioId,
@@ -180,6 +190,7 @@ export async function getTrial(
   scenarioId: string,
   trialIndex: number,
 ): Promise<TrialDetail | null> {
+  if (unmatchable(runId, scenarioId)) return null;
   const [head] = await db
     .select({
       trial: trials,
@@ -291,6 +302,7 @@ export async function pickTrial(
   scenarioId: string,
   preferPass: boolean,
 ): Promise<number | null> {
+  if (unmatchable(runId, scenarioId)) return null;
   const [row] = await db
     .select({ trialIndex: trials.trialIndex })
     .from(trials)
