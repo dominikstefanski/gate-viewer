@@ -2,28 +2,39 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db/client";
 import { listRuns } from "@/lib/db/queries/runs";
 import { processUpload } from "@/lib/ingest/process-upload";
+import { readBodyLimited } from "@/lib/ingest/read-body";
 
 export const dynamic = "force-dynamic";
 
 // The demo runs are ~1 MB for 125 trials; 50 MB leaves room for ~6,000-trial runs.
 const MAX_BODY_BYTES = 50 * 1024 * 1024;
 
-const UNIQUE_VIOLATION = "23505";
-const FOREIGN_KEY_VIOLATION = "23503";
+type DbRejection = { error: "constraint_violation" | "invalid_data"; message: string };
 
-/** drizzle wraps driver errors in a DrizzleQueryError whose `cause` is the postgres error. */
-function constraintViolation(err: unknown): { constraint?: string; detail?: string } | null {
+/**
+ * drizzle wraps driver errors in a DrizzleQueryError whose `cause` is the postgres error.
+ * Class 23 (unique or foreign key) means validation missed a duplicate. Class 22 (data
+ * exception) means a value Postgres cannot store, such as a \u0000 in a string.
+ */
+function databaseRejection(err: unknown): DbRejection | null {
   for (let e: unknown = err, depth = 0; e && typeof e === "object" && depth < 4; depth++) {
     const pg = e as {
       code?: unknown;
       constraint_name?: unknown;
-      detail?: unknown;
+      message?: unknown;
       cause?: unknown;
     };
-    if (pg.code === UNIQUE_VIOLATION || pg.code === FOREIGN_KEY_VIOLATION) {
+    if (pg.code === "23505" || pg.code === "23503") {
+      const name = typeof pg.constraint_name === "string" ? ` (${pg.constraint_name})` : "";
       return {
-        constraint: typeof pg.constraint_name === "string" ? pg.constraint_name : undefined,
-        detail: typeof pg.detail === "string" ? pg.detail : undefined,
+        error: "constraint_violation",
+        message: `the results file violates a uniqueness or reference rule${name}`,
+      };
+    }
+    if (typeof pg.code === "string" && pg.code.startsWith("22")) {
+      return {
+        error: "invalid_data",
+        message: `a value in the results file cannot be stored: ${String(pg.message)}`,
       };
     }
     e = pg.cause;
@@ -34,36 +45,24 @@ function constraintViolation(err: unknown): { constraint?: string; detail?: stri
 /**
  * POST a results.json body (any content type; curl's --data-binary default is fine).
  *   201 created, 200 already stored with identical content, 409 same run_id with
- *   different content, 400 not JSON, 422 schema errors or a database unique/foreign-key
- *   violation the validation missed, 413 too large.
+ *   different content, 400 not JSON, 422 schema errors or a value the database refused,
+ *   413 over 50 MB, 500 anything else (logged, not echoed).
  */
 export async function POST(request: Request) {
-  const declared = Number(request.headers.get("content-length") ?? "0");
-  if (declared > MAX_BODY_BYTES) {
-    return NextResponse.json({ error: "too_large", limit_bytes: MAX_BODY_BYTES }, { status: 413 });
-  }
-  const body = await request.text();
-  if (Buffer.byteLength(body) > MAX_BODY_BYTES) {
+  const body = await readBodyLimited(request, MAX_BODY_BYTES);
+  if (!body.ok) {
     return NextResponse.json({ error: "too_large", limit_bytes: MAX_BODY_BYTES }, { status: 413 });
   }
 
   let result: Awaited<ReturnType<typeof processUpload>>;
   try {
-    result = await processUpload(getDb(), body);
+    result = await processUpload(getDb(), body.text);
   } catch (err) {
-    const violation = constraintViolation(err);
-    if (!violation) throw err;
-    // Backstop: validateResults() should have caught this. The transaction rolled back,
-    // so nothing was stored.
-    return NextResponse.json(
-      {
-        error: "constraint_violation",
-        message: `the results file violates a uniqueness or reference rule${
-          violation.constraint ? ` (${violation.constraint})` : ""
-        }${violation.detail ? `: ${violation.detail}` : ""}`,
-      },
-      { status: 422 },
-    );
+    // The transaction rolled back in every case below, so nothing was stored.
+    const rejection = databaseRejection(err);
+    if (rejection) return NextResponse.json(rejection, { status: 422 });
+    console.error("POST /api/runs failed", err);
+    return NextResponse.json({ error: "internal_error" }, { status: 500 });
   }
   switch (result.kind) {
     case "invalid_json":

@@ -73,4 +73,58 @@ describe("POST /api/runs", () => {
     expect(body.message).toContain("tool_calls_trial_id_call_index_pk");
     expect(await runCount()).toBe(0);
   });
+
+  it("refuses a declared oversized body with 413 without reading it", async () => {
+    const res = await POST(
+      new Request("http://localhost/api/runs", {
+        method: "POST",
+        headers: { "content-length": String(51 * 1024 * 1024) },
+        body: "{}",
+      }),
+    );
+    expect(res.status).toBe(413);
+    expect(await res.json()).toMatchObject({ error: "too_large", limit_bytes: 50 * 1024 * 1024 });
+  });
+
+  it("stops reading a chunked body once it passes the limit", async () => {
+    const chunk = new Uint8Array(1024 * 1024).fill(0x20);
+    let pulled = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1;
+        if (pulled > 200) controller.close();
+        else controller.enqueue(chunk);
+      },
+    });
+    const res = await POST(
+      new Request("http://localhost/api/runs", {
+        method: "POST",
+        body: stream,
+        duplex: "half",
+      } as RequestInit),
+    );
+    expect(res.status).toBe(413);
+    // 50 MB plus one chunk, plus whatever the stream queued ahead of the reader.
+    expect(pulled).toBeLessThan(60);
+  });
+
+  it("returns 422, not 500, for a string Postgres cannot store", async () => {
+    const doc = JSON.parse(fixtureText("bike-shop-v1"));
+    doc.agent.label = "agent\u0000v1";
+    const res = await post(JSON.stringify(doc));
+    expect(res.status).toBe(422);
+    expect((await res.json()).error).toBe("invalid_data");
+    expect(await runCount()).toBe(0);
+  });
+
+  it("answers an unexpected failure with a bare 500 that leaks no stack", async () => {
+    vi.mocked(resultsSchema.validateResults).mockImplementationOnce(() => {
+      throw new Error("boom at /secret/path.ts:1");
+    });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await post(fixtureText("bike-shop-v1"));
+    spy.mockRestore();
+    expect(res.status).toBe(500);
+    expect(await res.text()).toBe('{"error":"internal_error"}');
+  });
 });
